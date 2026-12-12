@@ -1,18 +1,285 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
-  SafeAreaView,
   View,
   Text,
   FlatList,
   TouchableOpacity,
   TextInput,
   StyleSheet,
+  Image,
+  Button,
+  Alert,
+  Platform,
+  KeyboardAvoidingView,
+  Keyboard,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 
-import { AuthScreen } from './components/AuthScreen';
-import { ReceiptScanner } from './components/ReceiptScanner';
-import { ToolsModule } from './components/ToolsModule';
+
+// ===== LOGIN SCREEN =====
+const AuthScreen = ({ onLogin }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [errorMSG, setErrorMSG] = useState('');
+
+  const handleAuth = () => {
+    if (!email || !password) {
+      setErrorMSG('Please fill in all fields.');
+      return;
+    }
+    setErrorMSG('');
+    if (onLogin) {
+      onLogin(email, password, isSignUp);
+    }
+  };
+
+  return (
+    <View style={authStyles.container}>
+      <Text style={authStyles.title}>
+        {isSignUp ? 'Create Account' : 'Welcome Back'}
+      </Text>
+
+      {errorMSG ? <Text style={authStyles.error}>{errorMSG}</Text> : null}
+
+      <TextInput
+        style={authStyles.input}
+        placeholder="Email Address"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+
+      <TextInput
+        style={authStyles.input}
+        placeholder="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+      />
+
+      <TouchableOpacity style={authStyles.btn} onPress={handleAuth}>
+        <Text style={authStyles.btnText}>
+          {isSignUp ? 'Sign Up' : 'Log In'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={() => setIsSignUp(!isSignUp)}>
+        <Text style={authStyles.toggleText}>
+          {isSignUp
+            ? 'Already have an account? Log In'
+            : "Don't have an account? Sign Up"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const authStyles = StyleSheet.create({
+  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, textAlign: 'center', color: '#0f172a' },
+  input: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, padding: 12, marginBottom: 12 },
+  btn: { backgroundColor: '#0284c7', padding: 14, borderRadius: 8, alignItems: 'center' },
+  btnText: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
+  toggleText: { marginTop: 16, textAlign: 'center', color: '#0284c7' },
+  error: { color: '#dc2626', marginBottom: 10, textAlign: 'center' },
+});
+
+// ===== RECEIPT SCANNER =====
+const ReceiptScanner = ({ onReceiptScanned, onComparePrices }) => {
+  const [image, setImage] = useState(null);
+  const [extractedData, setExtractedData] = useState(null);
+  const [isScanning, setIsScanning] = useState(false);
+
+  const takeOrPickPhoto = async () => {
+    const options = { mediaTypes: ['images'], allowsEditing: true, quality: 0.8 };
+    let result;
+
+    if (Platform.OS === 'web') {
+      // No camera in the web preview, so pick an image file instead.
+      result = await ImagePicker.launchImageLibraryAsync(options);
+    } else {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Allow camera access to scan receipts.');
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync(options);
+    }
+
+    if (!result.canceled) {
+      const uri = result.assets[0].uri;
+      setImage(uri);
+      processReceiptOCR(uri);
+    }
+  };
+
+  const processReceiptOCR = async (imageUri) => {
+    setIsScanning(true);
+
+    // Simulated OCR for now: returns sample items after 2 seconds.
+    // A real text-recognition service can replace this later.
+    setTimeout(() => {
+      const mockResult = {
+        storeName: 'QuickMart',
+        date: new Date().toISOString().split('T')[0],
+        total: 12.50,
+        items: [
+          { name: 'Organic Milk', price: 3.49, category: 'Dairy' },
+          { name: 'Whole Wheat Bread', price: 2.89, category: 'Bakery' },
+          { name: 'Greek Yogurt', price: 6.12, category: 'Dairy' },
+        ],
+      };
+
+      setExtractedData(mockResult);
+      setIsScanning(false);
+      if (onReceiptScanned) {
+        onReceiptScanned(mockResult);
+      }
+    }, 2000);
+  };
+
+  return (
+    <View style={scanStyles.container}>
+      {!image ? (
+        <TouchableOpacity style={scanStyles.scanButton} onPress={takeOrPickPhoto}>
+          <Text style={scanStyles.buttonText}>📷 Scan Receipt</Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={scanStyles.resultContainer}>
+          <Image source={{ uri: image }} style={scanStyles.preview} />
+          {isScanning ? (
+            <Text style={scanStyles.statusText}>Extracting items...</Text>
+          ) : extractedData ? (
+            <View style={scanStyles.dataBox}>
+              <Text style={scanStyles.storeName}>Store: {extractedData.storeName}</Text>
+              <Text>Total: ${extractedData.total.toFixed(2)}</Text>
+              <Text style={scanStyles.header}>Extracted Items:</Text>
+              {extractedData.items.map((item, index) => (
+                <Text key={index}>
+                  • {item.name}: ${item.price.toFixed(2)}
+                </Text>
+              ))}
+              <TouchableOpacity
+                style={scanStyles.compareButton}
+                onPress={() => onComparePrices && onComparePrices(extractedData.items[0].name)}
+              >
+                <Text style={scanStyles.compareText}>Compare Item Prices</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          <TouchableOpacity
+            style={scanStyles.resetButton}
+            onPress={() => {
+              setImage(null);
+              setExtractedData(null);
+            }}
+          >
+            <Text style={scanStyles.resetText}>Scan Another</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+};
+
+const scanStyles = StyleSheet.create({
+  container: { padding: 20 },
+  resultContainer: { width: '100%' },
+  scanButton: {
+    backgroundColor: '#0284c7',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
+  preview: { width: '100%', height: 200, borderRadius: 8, marginBottom: 16 },
+  statusText: { fontSize: 16, color: '#64748b', textAlign: 'center' },
+  dataBox: { backgroundColor: '#f8fafc', padding: 16, borderRadius: 8 },
+  storeName: { fontSize: 18, fontWeight: 'bold', color: '#0f172a' },
+  header: { fontWeight: '600', marginTop: 10, marginBottom: 4 },
+  compareButton: {
+    marginTop: 12,
+    backgroundColor: '#0d9488',
+    padding: 10,
+    borderRadius: 6,
+    alignItems: 'center',
+  },
+  compareText: { color: '#fff', fontWeight: '500' },
+  resetButton: { marginTop: 16, alignItems: 'center' },
+  resetText: { color: '#0284c7', fontSize: 14 },
+});
+// ===== TOOLS =====
+// Birthday wish generator + text/CSV export of the task list.
+// `items` is the app's task list (each task has `text` or `title`).
+const ToolsModule = ({ items = [] }) => {
+  const [recipient, setRecipient] = useState('');
+  const [message, setMessage] = useState('');
+  const [report, setReport] = useState('');
+
+  const generateBirthdayWish = () => {
+    const name = recipient.trim() || 'friend';
+    const wishes = [
+      `Happy Birthday, ${name}! Hope your day is filled with joy.`,
+      `Wishing a fantastic Birthday to ${name}! Have a great year ahead.`,
+    ];
+    const pick = wishes[Math.floor(Math.random() * wishes.length)];
+    setMessage(pick);
+  };
+
+  const exportList = (format) => {
+    const list = items.length ? items : [{ id: '1', title: 'Sample Task', completed: false }];
+    const titleOf = (i) => i.title || i.text || '';
+    let output = '';
+    if (format === 'text') {
+      output = list.map((i) => `${i.completed ? '☑' : '☐'} ${titleOf(i)}`).join('\n');
+    } else if (format === 'csv') {
+      const rows = list.map((i) => `${i.id},"${titleOf(i).replace(/"/g, '""')}",${i.completed}`);
+      output = ['id,task,completed', ...rows].join('\n');
+    }
+    // Shown on screen so it can be selected and copied.
+    setReport(output);
+  };
+
+  return (
+    <View style={toolStyles.container}>
+      {/* Birthday Generator */}
+      <Text style={toolStyles.heading}>Birthday wish</Text>
+      <TextInput
+        style={toolStyles.input}
+        placeholder="Name"
+        value={recipient}
+        onChangeText={setRecipient}
+      />
+      <Button title="Generate Birthday Wish" onPress={generateBirthdayWish} />
+      {message ? <Text style={toolStyles.output} selectable>{message}</Text> : null}
+
+      {/* Export Options */}
+      <Text style={[toolStyles.heading, { marginTop: 24 }]}>Export tasks</Text>
+      <View style={toolStyles.buttonRow}>
+        <View style={{ flex: 1 }}>
+          <Button title="As Text" onPress={() => exportList('text')} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button title="As CSV/Excel" onPress={() => exportList('csv')} />
+        </View>
+      </View>
+      {report ? <Text style={toolStyles.output} selectable>{report}</Text> : null}
+    </View>
+  );
+};
+
+const toolStyles = StyleSheet.create({
+  container: { padding: 20 },
+  heading: { fontWeight: 'bold', fontSize: 16, marginBottom: 8, color: '#0f172a' },
+  input: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, padding: 10, marginBottom: 10 },
+  buttonRow: { flexDirection: 'row', gap: 10 },
+  output: { marginTop: 12, padding: 12, backgroundColor: '#f8fafc', borderRadius: 6, fontFamily: 'monospace' },
+});
 
 // Pull a time like "9:00 AM" or "2 pm" off the front of a task, so the
 // timeline can place it. Falls back to 11 AM when no time is written.
@@ -30,6 +297,7 @@ const parseHour = (text) => {
 const TaskScreen = ({ tasks, setTasks }) => {
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'timeline'
   const [inputText, setInputText] = useState('');
+  const listRef = useRef(null);
 
   const addTask = () => {
     if (!inputText.trim()) return;
@@ -46,6 +314,10 @@ const TaskScreen = ({ tasks, setTasks }) => {
       },
     ]);
     setInputText('');
+    Keyboard.dismiss();
+    // Show the new task: switch to the list and scroll to the bottom
+    setViewMode('list');
+    setTimeout(() => listRef.current && listRef.current.scrollToEnd({ animated: true }), 150);
   };
 
   const toggleComplete = (id) => {
@@ -97,6 +369,7 @@ const TaskScreen = ({ tasks, setTasks }) => {
       {viewMode === 'list' ? (
         <View style={styles.paperSheet}>
           <FlatList
+            ref={listRef}
             data={tasks}
             keyExtractor={item => item.id}
             ListEmptyComponent={<Text style={styles.empty}>No tasks yet. Add one above.</Text>}
@@ -266,7 +539,7 @@ const TABS = [
   { key: 'tools', label: 'Tools' },
 ];
 
-export default function App() {
+function MainApp() {
   const [userEmail, setUserEmail] = useState(null);
   const [activeTab, setActiveTab] = useState('today');
   const [tasks, setTasks] = useState([
@@ -299,24 +572,32 @@ export default function App() {
 
   if (!userEmail) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
         <StatusBar style="dark" />
-        <AuthScreen onLogin={handleLogin} />
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <AuthScreen onLogin={handleLogin} />
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="dark" />
-      <View style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         {activeTab === 'today' && <TaskScreen tasks={tasks} setTasks={setTasks} />}
         {activeTab === 'shopping' && <ShoppingScreen items={items} setItems={setItems} />}
         {activeTab === 'scanner' && <ScannerScreen onReceiptScanned={handleReceiptScanned} />}
         {activeTab === 'tools' && (
           <ToolsScreen tasks={tasks} userEmail={userEmail} onLogout={() => setUserEmail(null)} />
         )}
-      </View>
+      </KeyboardAvoidingView>
 
       {/* Bottom Nav */}
       <View style={styles.navBar}>
@@ -329,6 +610,16 @@ export default function App() {
         ))}
       </View>
     </SafeAreaView>
+  );
+}
+
+// SafeAreaProvider keeps the app clear of the phone's status bar at the
+// top and the navigation buttons at the bottom, on any phone size.
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <MainApp />
+    </SafeAreaProvider>
   );
 }
 
