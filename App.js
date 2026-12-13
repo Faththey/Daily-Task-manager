@@ -153,7 +153,7 @@ const ReceiptScanner = ({ shop, onReceiptScanned }) => {
     <View style={scanStyles.container}>
       {!image ? (
         <TouchableOpacity
-          style={[scanStyles.scanButton, !shop && scanStyles.scanOff]}
+          style={[scanStyles.scanButton, { backgroundColor: T.primary }, !shop && scanStyles.scanOff]}
           onPress={takeOrPickPhoto}
           disabled={!shop}
         >
@@ -182,7 +182,7 @@ const ReceiptScanner = ({ shop, onReceiptScanned }) => {
               setExtractedData(null);
             }}
           >
-            <Text style={scanStyles.resetText}>Scan another bill</Text>
+            <Text style={[scanStyles.resetText, { color: T.primary }]}>Scan another bill</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -264,10 +264,10 @@ const ToolsModule = ({ tasks = [], items = [], catalog = [] }) => {
         <View key={key} style={toolStyles.block}>
           <Text style={toolStyles.heading}>Export {exports[key].title.toLowerCase()}</Text>
           <View style={toolStyles.buttonRow}>
-            <TouchableOpacity style={[toolStyles.btn, { backgroundColor: '#4a6382' }]} onPress={() => run(key, 'text')}>
+            <TouchableOpacity style={[toolStyles.btn, { backgroundColor: T.primary }]} onPress={() => run(key, 'text')}>
               <Text style={toolStyles.btnText}>As Text</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[toolStyles.btn, { backgroundColor: '#2a9d8f' }]} onPress={() => run(key, 'csv')}>
+            <TouchableOpacity style={[toolStyles.btn, { backgroundColor: T.add }]} onPress={() => run(key, 'csv')}>
               <Text style={toolStyles.btnText}>As CSV / Excel</Text>
             </TouchableOpacity>
           </View>
@@ -327,6 +327,20 @@ const Check = ({ done, small }) => (
   </View>
 );
 
+// --- COLOUR THEMES (only colours change; every button works the same) ---
+const THEMES = [
+  { key: 'slate', name: 'Slate', primary: '#4a6382', bg: '#eceef1', card: '#ffffff', accent: '#f5b83d', accentText: '#1f2937', accentSoft: '#fdf0d0', add: '#2a9d8f', cal: '#8e7dbe', save: '#e76f51', soft: '#dde1e7', soft2: '#eef1f5', arrowBg: '#fde2e4', arrow: '#d62839', time: '#6d4fb0', timeBg: '#f3effc', title: '#1f2937', chip: null },
+  { key: 'lagoon', name: 'Lagoon', primary: '#0f766e', bg: '#d9f0eb', card: '#f4fbf9', accent: '#0f766e', accentText: '#ffffff', accentSoft: '#cdeee7', add: '#0f766e', cal: '#5fb3a6', save: '#0f766e', soft: '#d3ebe6', soft2: '#e6f5f2', arrowBg: '#d3ebe6', arrow: '#0f766e', time: '#0f766e', timeBg: '#e0f3ef', title: '#0b3d38', chip: '#eaf6f3' },
+  { key: 'apricot', name: 'Apricot', primary: '#c2410c', bg: '#fbe8dc', card: '#fff6ef', accent: '#e2570f', accentText: '#ffffff', accentSoft: '#fcdcc8', add: '#d9530f', cal: '#f0a77a', save: '#c2410c', soft: '#f6d9c6', soft2: '#fbeae0', arrowBg: '#f9d6c2', arrow: '#c2410c', time: '#b3410f', timeBg: '#fde7da', title: '#3a1a0a', chip: '#fbe3d4' },
+  { key: 'ocean', name: 'Ocean', primary: '#1d4ed8', bg: '#e3ecfb', card: '#f7faff', accent: '#2563eb', accentText: '#ffffff', accentSoft: '#d6e3fb', add: '#0ea5e9', cal: '#6d8ff0', save: '#1d4ed8', soft: '#d9e4f8', soft2: '#ecf2fd', arrowBg: '#dbe6fb', arrow: '#1d4ed8', time: '#1e40af', timeBg: '#e5edfc', title: '#0b1f4d', chip: '#e9f0fc' },
+  { key: 'rose', name: 'Rose', primary: '#be185d', bg: '#fbe7ef', card: '#fff7fa', accent: '#db2777', accentText: '#ffffff', accentSoft: '#fbd3e3', add: '#e0457b', cal: '#f093b6', save: '#be185d', soft: '#f6d6e3', soft2: '#fcebf2', arrowBg: '#f9d3e2', arrow: '#be185d', time: '#9d174d', timeBg: '#fde4ee', title: '#4a0b25', chip: '#fce6ef' },
+  { key: 'forest', name: 'Forest', primary: '#2f6b3a', bg: '#e6efe1', card: '#f7fbf4', accent: '#5a9a4b', accentText: '#ffffff', accentSoft: '#d6e9cc', add: '#3f8a4a', cal: '#8bb77a', save: '#2f6b3a', soft: '#d9e6d1', soft2: '#edf4e8', arrowBg: '#dbe9d2', arrow: '#2f6b3a', time: '#2f6b3a', timeBg: '#e5f0de', title: '#1b3320', chip: '#eaf3e4' },
+  { key: 'lavender', name: 'Lavender', primary: '#6d28d9', bg: '#ede7fb', card: '#faf7ff', accent: '#8b5cf6', accentText: '#ffffff', accentSoft: '#e2d7fb', add: '#7c3aed', cal: '#b49cf5', save: '#6d28d9', soft: '#e2daf7', soft2: '#f2edfd', arrowBg: '#e5dcfb', arrow: '#6d28d9', time: '#5b21b6', timeBg: '#efe9fd', title: '#2a1257', chip: '#f1ecfd' },
+  { key: 'sunflower', name: 'Sunflower', primary: '#a16207', bg: '#fbf3d6', card: '#fffbea', accent: '#eab308', accentText: '#1f2937', accentSoft: '#fbecb1', add: '#ca8a04', cal: '#e5b94a', save: '#a16207', soft: '#f3e6b5', soft2: '#fcf5dc', arrowBg: '#f8e8ad', arrow: '#a16207', time: '#854d0e', timeBg: '#fcf1c9', title: '#3b2a05', chip: '#fdf4d3' },
+];
+// The theme in use. Changed from the Tools tab (see MainApp).
+let T = THEMES[0];
+
 // Each weekday gets its own soft colour in the date strip
 const DAY_COLORS = ['#fde2e4', '#e2ece9', '#dbe7f5', '#fff1c1', '#e8def8', '#d9f2e6', '#fbe4d5'];
 const FUTURE_GRADIENT = ['#ff7a7a', '#d62839']; // days ahead that have tasks
@@ -338,7 +352,7 @@ const DayChip = ({ label, num, dots, color, gradient, active, isToday, onPress }
     Animated.spring(scale, { toValue: active ? 1.12 : 1, friction: 4, tension: 160, useNativeDriver: true }).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
-  const light = !!gradient;
+  const light = !!gradient || (isToday && T.accentText === '#ffffff');
   const inner = (
     <>
       <Text style={[styles.dayTop, light && styles.dayTextLight]}>{label}</Text>
@@ -351,7 +365,7 @@ const DayChip = ({ label, num, dots, color, gradient, active, isToday, onPress }
       <Animated.View
         style={[
           styles.dayChip,
-          { backgroundColor: isToday ? '#f5b83d' : color, transform: [{ scale }] },
+          { backgroundColor: isToday ? T.accent : (T.chip || color), transform: [{ scale }] },
           active && styles.dayChipActive,
         ]}
       >
@@ -367,7 +381,52 @@ const DayChip = ({ label, num, dots, color, gradient, active, isToday, onPress }
 
 // --- COLOURS, FONTS & SHARED ROW TOOLS ---
 // Highlight colours (null = no highlight). New rows get one of these at random.
-const HIGHLIGHTS = [null, '#ffd6a5', '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff', '#fdffb6', '#a0c4ff', '#ffadad'];
+const HIGHLIGHTS = [null, '#c8956b', '#ffd6a5', '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff', '#fdffb6', '#a0c4ff', '#ffadad'];
+const COPPER = '#c8956b'; // task pills with no colour picked
+
+// Lighter / darker version of a colour, for the glossy pill look.
+// amt > 0 mixes in white, amt < 0 mixes in black (0..1).
+const shade = (hex, amt) => {
+  const h = (hex || COPPER).replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  const mix = (c) => Math.round(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt));
+  const r = mix((n >> 16) & 255), g = mix((n >> 8) & 255), b = mix(n & 255);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+};
+const glossOf = (base) => [shade(base, 0.45), shade(base, 0.12), base, shade(base, -0.22)];
+
+// Two-colour gradient fills for rows (pick in the ⋮ menu under "Gradient")
+const GRADIENTS = [
+  { key: 'sunset', colors: ['#ffd3a5', '#fd8a8a'] },
+  { key: 'ocean', colors: ['#c2e9fb', '#81a4f8'] },
+  { key: 'mint', colors: ['#e3fcb0', '#6fd3a0'] },
+  { key: 'lavender', colors: ['#f0dcff', '#a593e0'] },
+  { key: 'gold', colors: ['#fff3b0', '#e8a33d'] },
+];
+// The fill for a row: { colors, locations?, diagonal }
+const fillOf = (item, doneGrey) => {
+  if (doneGrey) return { colors: glossOf('#b8bec7'), locations: [0, 0.4, 0.7, 1] };
+  const g = item.gradient && GRADIENTS.find(x => x.key === item.gradient);
+  if (g) return { colors: g.colors, diagonal: true };
+  return { colors: glossOf(item.highlight || COPPER), locations: [0, 0.4, 0.7, 1] };
+};
+// Draws a row's fill behind its content, with a soft shine on the top half
+const RowFill = ({ item, doneGrey, radius }) => {
+  const f = fillOf(item, doneGrey);
+  return (
+    <>
+      <LinearGradient
+        colors={f.colors}
+        locations={f.locations}
+        start={f.diagonal ? { x: 0, y: 0 } : { x: 0.5, y: 0 }}
+        end={f.diagonal ? { x: 1, y: 1 } : { x: 0.5, y: 1 }}
+        style={[styles.fillLayer, { borderRadius: radius }]}
+      />
+      <View style={[styles.shineLayer, { borderTopLeftRadius: radius, borderTopRightRadius: radius }]} />
+    </>
+  );
+};
+
 const AUTO_COLORS = HIGHLIGHTS.slice(1);
 const randomColor = () => AUTO_COLORS[Math.floor(Math.random() * AUTO_COLORS.length)];
 const TEXT_COLORS = ['#1e293b', '#b91c1c', '#1d4ed8', '#15803d', '#7e22ce', '#c2410c'];
@@ -388,10 +447,23 @@ const StylePanel = ({ value, onChange }) => (
       {HIGHLIGHTS.map(c => (
         <TouchableOpacity
           key={c || 'none'}
-          onPress={() => onChange({ highlight: c })}
-          style={[styles.swatch, { backgroundColor: c || '#ffffff' }, (value.highlight || null) === c && styles.swatchOn]}
+          onPress={() => onChange({ highlight: c, gradient: null })}
+          style={[styles.swatch, { backgroundColor: c || '#ffffff' }, !value.gradient && (value.highlight || null) === c && styles.swatchOn]}
         >
           {!c && <Text style={styles.noColor}>✕</Text>}
+        </TouchableOpacity>
+      ))}
+    </View>
+    <Text style={styles.panelLabel}>Gradient</Text>
+    <View style={styles.swatchRow}>
+      {GRADIENTS.map(g => (
+        <TouchableOpacity key={g.key} onPress={() => onChange({ gradient: g.key })}>
+          <LinearGradient
+            colors={g.colors}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.gradSwatch, value.gradient === g.key && styles.swatchOn]}
+          />
         </TouchableOpacity>
       ))}
     </View>
@@ -423,13 +495,19 @@ const StylePanel = ({ value, onChange }) => (
 );
 
 // The ⋯ menu: slides up from the bottom. Works for one row or many.
-const RowMenu = ({ visible, title, value, isTask, count, onClose, onChange, onEdit, onDelete, onSelect }) => (
+const RowMenu = ({ visible, title, value, isTask, count, onClose, onChange, onEdit, onDelete, onSelect, onToggleDone }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={onClose}>
       <TouchableOpacity activeOpacity={1} style={styles.sheet}>
         <View style={styles.sheetHandle} />
         <Text style={styles.sheetTitle} numberOfLines={1}>{count > 1 ? `${count} selected` : title}</Text>
         <View style={styles.sheetActions}>
+          {isTask && onToggleDone && (
+            <TouchableOpacity style={styles.sheetAction} onPress={onToggleDone}>
+              <Ionicons name={value.completed ? 'arrow-undo-circle-outline' : 'checkmark-circle'} size={22} color="#15803d" />
+              <Text style={styles.sheetActionText}>{value.completed ? 'Not done' : 'Done'}</Text>
+            </TouchableOpacity>
+          )}
           {isTask && (
             <TouchableOpacity style={styles.sheetAction} onPress={() => onChange({ starred: !value.starred })}>
               <Ionicons name={value.starred ? 'star' : 'star-outline'} size={22} color="#f59e0b" />
@@ -438,7 +516,7 @@ const RowMenu = ({ visible, title, value, isTask, count, onClose, onChange, onEd
           )}
           {isTask && count <= 1 && (
             <TouchableOpacity style={styles.sheetAction} onPress={onEdit}>
-              <Ionicons name="create-outline" size={22} color="#4a6382" />
+              <Ionicons name="create-outline" size={22} color={T.primary} />
               <Text style={styles.sheetActionText}>Edit</Text>
             </TouchableOpacity>
           )}
@@ -466,10 +544,10 @@ const RowMenu = ({ visible, title, value, isTask, count, onClose, onChange, onEd
 const ListToolbar = ({ canUndo, canRedo, onUndo, onRedo, selecting, count, onSelectToggle, onUp, onDown, onStyle }) => (
   <View style={styles.toolbar}>
     <TouchableOpacity style={[styles.toolBtn, !canUndo && styles.toolOff]} onPress={onUndo} disabled={!canUndo}>
-      <Ionicons name="arrow-undo" size={18} color="#4a6382" />
+      <Ionicons name="arrow-undo" size={18} color={T.primary} />
     </TouchableOpacity>
     <TouchableOpacity style={[styles.toolBtn, !canRedo && styles.toolOff]} onPress={onRedo} disabled={!canRedo}>
-      <Ionicons name="arrow-redo" size={18} color="#4a6382" />
+      <Ionicons name="arrow-redo" size={18} color={T.primary} />
     </TouchableOpacity>
     <View style={{ flex: 1 }} />
     {selecting && (
@@ -487,7 +565,7 @@ const ListToolbar = ({ canUndo, canRedo, onUndo, onRedo, selecting, count, onSel
       </>
     )}
     <TouchableOpacity style={[styles.selectBtn, selecting && styles.selectOn]} onPress={onSelectToggle}>
-      <Ionicons name={selecting ? 'close' : 'checkbox-outline'} size={16} color={selecting ? '#ffffff' : '#4a6382'} />
+      <Ionicons name={selecting ? 'close' : 'checkbox-outline'} size={16} color={selecting ? '#ffffff' : T.primary} />
       <Text style={[styles.selectText, selecting && { color: '#ffffff' }]}>{selecting ? 'Done' : 'Select'}</Text>
     </TouchableOpacity>
   </View>
@@ -636,11 +714,11 @@ const ScheduleModal = ({ visible, editing, initialText, initialDate, initialMins
           {/* Month calendar */}
           <View style={styles.calHeader}>
             <TouchableOpacity style={styles.calArrow} onPress={() => moveMonth(-1)}>
-              <Ionicons name="chevron-back" size={20} color="#4a6382" />
+              <Ionicons name="chevron-back" size={20} color={T.primary} />
             </TouchableOpacity>
             <Text style={styles.calMonth}>{MONTH_NAMES[month.getMonth()]} {month.getFullYear()}</Text>
             <TouchableOpacity style={styles.calArrow} onPress={() => moveMonth(1)}>
-              <Ionicons name="chevron-forward" size={20} color="#4a6382" />
+              <Ionicons name="chevron-forward" size={20} color={T.primary} />
             </TouchableOpacity>
           </View>
           <View style={styles.calGrid}>
@@ -655,7 +733,7 @@ const ScheduleModal = ({ visible, editing, initialText, initialDate, initialMins
               return (
                 <TouchableOpacity key={k} style={styles.calCell} onPress={() => setDate(k)}>
                   <View style={[styles.calDay, k === today && styles.calToday, picked && styles.calPicked]}>
-                    <Text style={[styles.calNum, picked && { color: '#1f2937', fontWeight: 'bold' }]}>{n}</Text>
+                    <Text style={[styles.calNum, picked && { color: T.accentText, fontWeight: 'bold' }]}>{n}</Text>
                   </View>
                   <View style={[styles.calDot, hasTasks && { backgroundColor: k > today ? '#d62839' : '#4a6382' }]} />
                 </TouchableOpacity>
@@ -716,7 +794,8 @@ const ScheduleModal = ({ visible, editing, initialText, initialDate, initialMins
 
           {/* Look of the task line */}
           <Text style={styles.remindTitle}>Look</Text>
-          <View style={[styles.previewRow, look.highlight && { backgroundColor: look.highlight }]}>
+          <View style={styles.previewRow}>
+            <RowFill item={look} radius={14} />
             <Text style={textLook(look)} numberOfLines={1}>{text || 'Preview'}</Text>
           </View>
           <StylePanel value={look} onChange={(c) => setLook(l => ({ ...l, ...c }))} />
@@ -732,6 +811,97 @@ const ScheduleModal = ({ visible, editing, initialText, initialDate, initialMins
               <Text style={styles.activeText}>Save</Text>
             </TouchableOpacity>
           </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+// --- DATE POP-UP: month calendar + the next 8 days, showing where tasks are ---
+const DatePickerModal = ({ visible, tasks, selectedDate, onPick, onClose }) => {
+  const [month, setMonth] = useState(fromKey(selectedDate));
+  useEffect(() => { if (visible) setMonth(fromKey(selectedDate)); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const today = todayKey();
+  const openCount = (k) => tasks.filter(t => !t.completed && (t.date || today) === k).length;
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  const next8 = Array.from({ length: 8 }, (_, i) => toKey(addDays(fromKey(today), i + 1)));
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={styles.modalTitle}>Pick a day</Text>
+            <View style={styles.calHeader}>
+              <TouchableOpacity style={styles.calArrow} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+                <Ionicons name="chevron-back" size={20} color={T.primary} />
+              </TouchableOpacity>
+              <Text style={styles.calMonth}>{MONTH_NAMES[month.getMonth()]} {month.getFullYear()}</Text>
+              <TouchableOpacity style={styles.calArrow} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+                <Ionicons name="chevron-forward" size={20} color={T.primary} />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.calGrid}>
+              {WEEK_HEAD.map((w, i) => <Text key={`h${i}`} style={styles.calHead}>{w}</Text>)}
+              {cells.map((n, i) => {
+                if (!n) return <View key={`e${i}`} style={styles.calCell} />;
+                const k = toKey(new Date(month.getFullYear(), month.getMonth(), n));
+                const count = openCount(k);
+                const future = k > today && count > 0;
+                const picked = k === selectedDate;
+                const inner = (
+                  <Text style={[styles.calNum, future && { color: '#ffffff', fontWeight: 'bold' }, picked && !future && { fontWeight: 'bold' }]}>{n}</Text>
+                );
+                return (
+                  <TouchableOpacity key={k} style={styles.calCell} onPress={() => onPick(k)}>
+                    {future ? (
+                      <LinearGradient colors={FUTURE_GRADIENT} style={[styles.calDay, picked && styles.calPickedRing]}>{inner}</LinearGradient>
+                    ) : (
+                      <View style={[styles.calDay, k === today && styles.calToday, picked && styles.calPicked]}>{inner}</View>
+                    )}
+                    <View style={[styles.calDot, count > 0 && !future && { backgroundColor: '#4a6382' }]} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Next 8 days at a glance */}
+            <Text style={styles.remindTitle}>Next 8 days</Text>
+            {next8.map(k => {
+              const dayTasks = tasks
+                .filter(t => !t.completed && (t.date || today) === k)
+                .sort((a, b) => (a.hour * 60 + (a.minute || 0)) - (b.hour * 60 + (b.minute || 0)));
+              const has = dayTasks.length > 0;
+              const row = (
+                <>
+                  <Text style={[styles.upDate, has && { color: '#ffffff' }]}>{fullDate(k)}</Text>
+                  <Text style={[styles.upTasks, has && { color: '#ffffff' }]} numberOfLines={1}>
+                    {has ? `${dayTasks.length} · ${dayTasks[0].text}` : 'Nothing planned'}
+                  </Text>
+                </>
+              );
+              return (
+                <TouchableOpacity key={k} onPress={() => onPick(k)} style={styles.upRowWrap}>
+                  {has ? (
+                    <LinearGradient colors={FUTURE_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.upRow}>{row}</LinearGradient>
+                  ) : (
+                    <View style={[styles.upRow, { backgroundColor: '#f1f5f9' }]}>{row}</View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={[styles.modalBtn, styles.modalCancel]} onPress={onClose}>
+                <Text style={styles.modalCancelText}>Close</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.modalBtn, styles.modalSave]} onPress={() => onPick(today)}>
+                <Text style={styles.activeText}>Go to today</Text>
+              </TouchableOpacity>
+            </View>
           </ScrollView>
         </View>
       </View>
@@ -758,9 +928,12 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
   const selected = fromKey(selectedDate);
   const days = Array.from({ length: DAYS_BACK * 2 + 1 }, (_, i) => toKey(addDays(selected, i - DAYS_BACK)));
   const stripRef = useRef(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   useEffect(() => {
-    // Keep the chosen day in view (each chip is 50px wide with its gap)
-    const t = setTimeout(() => stripRef.current && stripRef.current.scrollTo({ x: (DAYS_BACK - 3) * 50, animated: false }), 0);
+    // Scroll so the chosen day is the 2nd chip, with one day before it and
+    // the next days after it (each chip is 39px wide with its gap)
+    const x = (DAYS_BACK - 1) * 39;
+    const t = setTimeout(() => stripRef.current && stripRef.current.scrollTo({ x, animated: false }), 0);
     return () => clearTimeout(t);
   }, [selectedDate]);
   const moveDay = (n) => setSelectedDate(toKey(addDays(fromKey(selectedDate), n)));
@@ -803,6 +976,8 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [menuFor, setMenuFor] = useState(null); // a task id, or 'bulk'
+  // The ⋮ on each task only shows after turning it on with the top button
+  const [showDots, setShowDots] = useState(false);
   const menuTask = menuFor && menuFor !== 'bulk' ? tasks.find(t => t.id === menuFor) : null;
 
   const toggleSelected = (id) => setSelectedIds(prev => {
@@ -869,7 +1044,8 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
       ...prev,
       {
         id: Date.now().toString(),
-        text: inputText.trim(),
+        // "9:30 AM Buggy check" -> time goes on top of the pill, text keeps "Buggy check"
+        text: (typed ? inputText.replace(/^\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*[-–:]?\s*/i, '').trim() : '') || inputText.trim(),
         completed: false,
         highlight: randomColor(),
         date: selectedDate,
@@ -928,108 +1104,128 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
 
   return (
     <View style={styles.screen}>
-      {/* Header & Toggle */}
-      <View style={styles.topBar}>
-        <Text style={styles.title}>Daily Workspace</Text>
-        <View style={styles.toggleRow}>
-          <TouchableOpacity
-            style={[styles.toggleBtn, viewMode === 'list' && styles.activeBtn]}
-            onPress={() => setViewMode('list')}
-          >
-            <Text style={viewMode === 'list' ? styles.activeText : styles.btnText}>List</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.toggleBtn, viewMode === 'timeline' && styles.activeBtn]}
-            onPress={() => setViewMode('timeline')}
-          >
-            <Text style={viewMode === 'timeline' ? styles.activeText : styles.btnText}>Timeline</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Day-by-day arrows, with a jump-to-today button */}
-      <View style={styles.dateNav}>
-        <TouchableOpacity style={styles.arrowBtn} onPress={() => moveDay(-1)}>
-          <Text style={styles.arrowText}>‹</Text>
-        </TouchableOpacity>
-        <View style={{ alignItems: 'center', flex: 1 }}>
-          <Text style={styles.dateNavText}>{fullDate(selectedDate)}</Text>
-          {selectedDate !== today ? (
-            <TouchableOpacity style={styles.todayJump} onPress={() => setSelectedDate(today)}>
-              <Ionicons name="today" size={13} color="#1f2937" />
-              <Text style={styles.todayJumpText}>Jump to today</Text>
+      {/* Header card: title, date strip with arrows, and the add-task row */}
+      <View style={styles.headerCard}>
+        <View style={styles.headRow}>
+          <Text style={styles.brandTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Daily Tasks</Text>
+          <View style={styles.toggleRow}>
+            {/* Pencil: turns editing (the ⋮ menus on task rows) on / off */}
+            <TouchableOpacity
+              style={[styles.dotsToggle, showDots && styles.dotsToggleOn]}
+              onPress={() => { setShowDots(v => !v); setMenuFor(null); }}
+            >
+              <Ionicons name="pencil" size={15} color={showDots ? T.accentText : T.primary} />
             </TouchableOpacity>
-          ) : (
-            <Text style={styles.dateSub}>Today</Text>
-          )}
+            <TouchableOpacity
+              style={[styles.toggleBtn, viewMode === 'list' && styles.activeBtn]}
+              onPress={() => setViewMode('list')}
+            >
+              <Text style={viewMode === 'list' ? styles.activeText : styles.btnText}>List</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.toggleBtn, viewMode === 'timeline' && styles.activeBtn]}
+              onPress={() => setViewMode('timeline')}
+            >
+              <Text style={viewMode === 'timeline' ? styles.activeText : styles.btnText}>Timeline</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-        <TouchableOpacity style={styles.arrowBtn} onPress={() => moveDay(1)}>
-          <Text style={styles.arrowText}>›</Text>
-        </TouchableOpacity>
+
+        {/* Date strip on the left, the chosen date with ‹ › on the right */}
+        <View style={styles.dateRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            ref={stripRef}
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.dayStrip}
+          >
+            {days.map(k => {
+              const d = fromKey(k);
+              const active = k === selectedDate;
+              const count = tasks.filter(t => !t.completed && (
+                (t.date || today) === k || (k === today && (t.date || today) < today)
+              )).length;
+              const top = k === today ? 'Today' : k === tomorrow ? 'Tmrw' : DAY_NAMES[d.getDay()];
+              // Show the month name on the 1st so you can tell months apart
+              const label = d.getDate() === 1 && k !== today && k !== tomorrow ? MONTHS[d.getMonth()] : top;
+              return (
+                <DayChip
+                  key={k}
+                  label={label}
+                  num={d.getDate()}
+                  dots={count > 0 ? '•'.repeat(Math.min(count, 3)) : ' '}
+                  color={DAY_COLORS[d.getDay()]}
+                  gradient={k > today && count > 0 ? FUTURE_GRADIENT : null}
+                  isToday={k === today}
+                  active={active}
+                  onPress={() => setSelectedDate(k)}
+                />
+              );
+            })}
+          </ScrollView>
+          <View style={styles.dateBox}>
+            <View style={styles.dateBoxTop}>
+              <TouchableOpacity style={styles.arrowBtn} hitSlop={6} onPress={() => moveDay(-1)}>
+                <Ionicons name="chevron-back" size={16} color={T.arrow} />
+              </TouchableOpacity>
+              {/* Tap the date for the calendar + next days */}
+              <TouchableOpacity onPress={() => setDatePickerOpen(true)} style={styles.dateTap}>
+                <Text style={styles.dateNavText} numberOfLines={1}>{fromKey(selectedDate).getDate()} {MONTHS[fromKey(selectedDate).getMonth()]}</Text>
+                <Ionicons name="caret-down" size={11} color="#64748b" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.arrowBtn} hitSlop={6} onPress={() => moveDay(1)}>
+                <Ionicons name="chevron-forward" size={16} color={T.arrow} />
+              </TouchableOpacity>
+            </View>
+            {selectedDate !== today ? (
+              <TouchableOpacity style={styles.todayJump} onPress={() => setSelectedDate(today)}>
+                <Text style={styles.todayJumpText}>{DAY_NAMES[fromKey(selectedDate).getDay()]} ·</Text>
+                <Ionicons name="today" size={12} color={T.accentText} />
+                <Text style={styles.todayJumpText}>Today</Text>
+              </TouchableOpacity>
+            ) : (
+              <Text style={styles.dateSub}>Today</Text>
+            )}
+          </View>
+        </View>
+
+        {/* Add a task: text, calendar, Add, and the time (tap to change) */}
+        <View style={styles.inputRow}>
+          <TextInput
+            style={styles.input}
+            placeholder="Add task..."
+            placeholderTextColor="#94a3b8"
+            value={inputText}
+            onChangeText={setInputText}
+            onSubmitEditing={addTask}
+          />
+          <TouchableOpacity style={styles.calBtn} onPress={openNew}>
+            <Ionicons name="calendar-outline" size={18} color="#ffffff" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.addBtn} onPress={addTask}>
+            <Text style={styles.activeText}>Add</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.timeChip} onPress={openNew}>
+            <Ionicons name="time-outline" size={14} color={T.time} />
+            <Text style={styles.timeValue} numberOfLines={1}>{fmtTime(Math.floor(timeMins / 60), timeMins % 60)}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Date picker strip */}
-      <View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          ref={stripRef}
-          contentContainerStyle={styles.dayStrip}
-        >
-          {days.map(k => {
-            const d = fromKey(k);
-            const active = k === selectedDate;
-            const count = tasks.filter(t => !t.completed && (
-              (t.date || today) === k || (k === today && (t.date || today) < today)
-            )).length;
-            const top = k === today ? 'Today' : k === tomorrow ? 'Tmrw' : DAY_NAMES[d.getDay()];
-            // Show the month name on the 1st so you can tell months apart
-            const label = d.getDate() === 1 && k !== today && k !== tomorrow ? MONTHS[d.getMonth()] : top;
-            return (
-              <DayChip
-                key={k}
-                label={label}
-                num={d.getDate()}
-                dots={count > 0 ? '•'.repeat(Math.min(count, 3)) : ' '}
-                color={DAY_COLORS[d.getDay()]}
-                gradient={k > today && count > 0 ? FUTURE_GRADIENT : null}
-                isToday={k === today}
-                active={active}
-                onPress={() => setSelectedDate(k)}
-              />
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {/* Input */}
-      <View style={styles.inputRow}>
-        <TextInput
-          style={styles.input}
-          placeholder="Add task..."
-          value={inputText}
-          onChangeText={setInputText}
-          onSubmitEditing={addTask}
-        />
-        <TouchableOpacity style={styles.calBtn} onPress={openNew}>
-          <Ionicons name="calendar-outline" size={22} color="#ffffff" />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.addBtn} onPress={addTask}>
-          <Text style={styles.activeText}>Add</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Tap to open the calendar + time pop-up */}
-      <TouchableOpacity style={styles.timePicker} onPress={openNew}>
-        <Ionicons name="time-outline" size={16} color="#6d4fb0" />
-        <Text style={styles.timeValue}>{fmtTime(Math.floor(timeMins / 60), timeMins % 60)}</Text>
-        <Text style={styles.timeHint}>on {selectedDate === today ? 'today' : fullDate(selectedDate)} · tap to change</Text>
-      </TouchableOpacity>
       {notice ? (
         <TouchableOpacity onPress={() => setNotice('')}>
           <Text style={styles.notice}>{notice}  ✕</Text>
         </TouchableOpacity>
       ) : null}
+
+      <DatePickerModal
+        visible={datePickerOpen}
+        tasks={tasks}
+        selectedDate={selectedDate}
+        onPick={(k) => { setSelectedDate(k); setDatePickerOpen(false); }}
+        onClose={() => setDatePickerOpen(false)}
+      />
 
       <ScheduleModal
         visible={scheduleOpen}
@@ -1056,6 +1252,14 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
         onClose={() => setMenuFor(null)}
         onChange={(c) => updateTasks(menuIds, c)}
         onEdit={() => openEdit(menuFor)}
+        onToggleDone={() => {
+          const makeDone = !menuValue.completed;
+          menuIds.forEach(id => {
+            const t = tasks.find(x => x.id === id);
+            if (t && !!t.completed !== makeDone) toggleComplete(id);
+          });
+          setMenuFor(null);
+        }}
         onSelect={() => { const id = menuFor; setMenuFor(null); setSelecting(true); setSelectedIds(new Set([id])); }}
         onDelete={() => { deleteTasks(menuIds); setMenuFor(null); stopSelecting(); }}
       />
@@ -1063,7 +1267,7 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
       {/* Content */}
       {viewMode === 'list' ? (
         <View style={styles.paperSheet}>
-          <ListToolbar
+          {(showDots || selecting) && <ListToolbar
             canUndo={history.canUndo}
             canRedo={history.canRedo}
             onUndo={history.undo}
@@ -1074,7 +1278,7 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
             onUp={() => moveTasks(-1)}
             onDown={() => moveTasks(1)}
             onStyle={() => setMenuFor('bulk')}
-          />
+          />}
           <FlatList
             ref={listRef}
             data={dayTasks}
@@ -1085,42 +1289,57 @@ const TaskScreen = ({ tasks, setTasks, history }) => {
             renderItem={({ item }) => {
               const isSel = selectedIds.has(item.id);
               return (
+                // Rounded card: shadow outside, shiny colour or gradient inside
                 <TouchableOpacity
-                  style={[styles.row, item.highlight && { backgroundColor: item.highlight }, isSel && styles.rowSelected]}
-                  onPress={() => (selecting ? toggleSelected(item.id) : toggleComplete(item.id))}
+                  style={[styles.pillShell, isSel && styles.pillSelected]}
+                  onPress={() => (selecting ? toggleSelected(item.id) : showDots ? setMenuFor(item.id) : null)}
                   onLongPress={() => { setSelecting(true); toggleSelected(item.id); }}
                 >
-                  {selecting ? (
-                    <Ionicons name={isSel ? 'checkbox' : 'square-outline'} size={20} color="#4a6382" style={{ marginRight: 10 }} />
-                  ) : (
-                    <Check done={item.completed} small />
-                  )}
-                  <Text style={[styles.rowTime, item.carriedFrom && styles.carriedTag]}>
-                    {item.carriedFrom ? `from ${fullDate(item.carriedFrom).split(', ')[1]}` : fmtTime(item.hour, item.minute || 0)}
-                  </Text>
-                  {item.starred ? <Ionicons name="star" size={13} color="#f59e0b" style={{ marginRight: 4 }} /> : null}
-                  <Text style={[styles.taskText, textLook(item), item.completed && styles.completed]} numberOfLines={2}>
-                    {item.text}
-                  </Text>
-                  {item.reminderId ? (
-                    <Ionicons
-                      name={(REMINDER_MODES.find(m => m.key === item.reminderMode) || REMINDER_MODES[1]).icon}
-                      size={14}
-                      color="#b45309"
-                      style={{ marginHorizontal: 2 }}
-                    />
-                  ) : null}
-                  {!selecting && (
-                    <TouchableOpacity style={styles.dotsBtn} hitSlop={10} onPress={() => setMenuFor(item.id)}>
-                      <Ionicons name="ellipsis-vertical" size={16} color="#475569" />
-                    </TouchableOpacity>
-                  )}
+                  <View style={styles.pill}>
+                    <RowFill item={item} doneGrey={item.completed} radius={14} />
+                    {selecting ? (
+                      <Ionicons name={isSel ? 'checkbox' : 'square-outline'} size={24} color="#1f2937" style={{ marginRight: 10 }} />
+                    ) : item.completed ? (
+                      <Ionicons name="checkmark-circle" size={20} color="#15803d" style={{ marginRight: 8 }} />
+                    ) : null}
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.pillTop}>
+                        <Text style={[styles.pillTime, item.carriedFrom && styles.carriedTag]}>
+                          {item.carriedFrom ? `from ${fullDate(item.carriedFrom).split(', ')[1]}` : fmtTime(item.hour, item.minute || 0)}
+                        </Text>
+                        {item.starred ? <Ionicons name="star" size={12} color="#b45309" style={{ marginLeft: 4 }} /> : null}
+                        {item.reminderId ? (
+                          <Ionicons
+                            name={(REMINDER_MODES.find(m => m.key === item.reminderMode) || REMINDER_MODES[1]).icon}
+                            size={12}
+                            color="#1f2937"
+                            style={{ marginLeft: 4 }}
+                          />
+                        ) : null}
+                      </View>
+                      <Text
+                        style={[styles.pillText, textLook({ fontSize: 16, ...item }), item.completed && styles.completed]}
+                        numberOfLines={2}
+                      >
+                        {item.text}
+                      </Text>
+                    </View>
+                    {showDots && !selecting && (
+                      <TouchableOpacity style={styles.dotsBtn} hitSlop={10} onPress={() => setMenuFor(item.id)}>
+                        <Ionicons name="ellipsis-vertical" size={20} color="#111827" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </TouchableOpacity>
               );
             }}
           />
           <Text style={styles.hint}>
-            {selecting ? 'Tap rows to pick them · arrows move · palette styles' : 'Tap to tick off · ⋮ for star, edit, colours · hold to select'}
+            {selecting
+              ? 'Tap rows to pick them · arrows move · palette styles'
+              : showDots
+                ? 'Tap ⋮ (or a task) for done, star, edit, colours'
+                : 'Tap ✎ at the top to edit tasks · hold to select'}
           </Text>
         </View>
       ) : (
@@ -1355,10 +1574,11 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history }) =>
             const isSel = selectedIds.has(item.id);
             return (
               <TouchableOpacity
-                style={[styles.shopRow, item.highlight && { backgroundColor: item.highlight }, isSel && styles.rowSelected]}
+                style={[styles.shopRow, isSel && styles.rowSelected]}
                 onPress={() => (selecting ? toggleSelected(item.id) : toggleBought(item.id))}
                 onLongPress={() => { setSelecting(true); toggleSelected(item.id); }}
               >
+                <RowFill item={item} radius={10} />
                 {/* ⋯ menu in front */}
                 {!selecting && (
                   <TouchableOpacity style={styles.dotsFront} hitSlop={10} onPress={() => setMenuFor(item.id)}>
@@ -1366,7 +1586,7 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history }) =>
                   </TouchableOpacity>
                 )}
                 {selecting ? (
-                  <Ionicons name={isSel ? 'checkbox' : 'square-outline'} size={20} color="#4a6382" style={{ marginRight: 10 }} />
+                  <Ionicons name={isSel ? 'checkbox' : 'square-outline'} size={20} color={T.primary} style={{ marginRight: 10 }} />
                 ) : (
                   <Check done={item.bought} small />
                 )}
@@ -1472,7 +1692,7 @@ const ScannerScreen = ({ catalog, saveToCatalog, setCatalog }) => {
               onBlur={() => setTimeout(() => setShopOpen(false), 200)}
             />
             <TouchableOpacity style={styles.shopToggle} onPress={() => setShopOpen(o => !o)}>
-              <Ionicons name={shopOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#4a6382" />
+              <Ionicons name={shopOpen ? 'chevron-up' : 'chevron-down'} size={20} color={T.primary} />
             </TouchableOpacity>
           </View>
 
@@ -1492,7 +1712,7 @@ const ScannerScreen = ({ catalog, saveToCatalog, setCatalog }) => {
                     style={[styles.suggestion, norm(s) === q && styles.suggestionLowest]}
                     onPress={() => { setShop(s); setShopOpen(false); Keyboard.dismiss(); }}
                   >
-                    <Ionicons name="storefront-outline" size={16} color="#4a6382" style={{ marginRight: 8 }} />
+                    <Ionicons name="storefront-outline" size={16} color={T.primary} style={{ marginRight: 8 }} />
                     <Text style={styles.suggestionName}>{s}</Text>
                     <Text style={styles.suggestionMeta}>
                       {catalog.filter(c => norm(c.shop) === norm(s)).length} items
@@ -1632,7 +1852,7 @@ const ScannerScreen = ({ catalog, saveToCatalog, setCatalog }) => {
 };
 
 // --- TOOLS SCREEN ---
-const ToolsScreen = ({ tasks, items, catalog, userEmail, onLogout }) => (
+const ToolsScreen = ({ tasks, items, catalog, userEmail, onLogout, themeKey, onTheme }) => (
   <View style={styles.screen}>
     <View style={styles.topBar}>
       <Text style={styles.title}>Tools</Text>
@@ -1641,6 +1861,30 @@ const ToolsScreen = ({ tasks, items, catalog, userEmail, onLogout }) => (
       </TouchableOpacity>
     </View>
     <Text style={styles.signedIn}>Signed in as {userEmail}</Text>
+
+    {/* Colour themes: only the colours change */}
+    <View style={styles.themeBlock}>
+      <Text style={styles.cardTitle}>Theme</Text>
+      <View style={styles.themeGrid}>
+        {THEMES.map(th => {
+          const on = th.key === themeKey;
+          return (
+            <TouchableOpacity key={th.key} style={[styles.themeCard, on && styles.themeCardOn]} onPress={() => onTheme(th.key)}>
+              <View style={[styles.themePreview, { backgroundColor: th.bg }]}>
+                <View style={[styles.themeBar, { backgroundColor: th.primary }]} />
+                <View style={styles.themeDots}>
+                  <View style={[styles.themeDot, { backgroundColor: th.accent }]} />
+                  <View style={[styles.themeDot, { backgroundColor: th.add }]} />
+                  <View style={[styles.themeDot, { backgroundColor: th.card, borderWidth: 1, borderColor: th.soft }]} />
+                </View>
+              </View>
+              <Text style={[styles.themeName, on && { color: T.primary }]}>{th.name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+
     <ToolsModule tasks={tasks} items={items} catalog={catalog} />
   </View>
 );
@@ -1656,6 +1900,12 @@ const TABS = [
 function MainApp() {
   const [userEmail, setUserEmail] = useState(null);
   const [activeTab, setActiveTab] = useState('today');
+  // Colour theme: switching rebuilds the styles, then everything redraws
+  const [themeKey, setThemeKey] = useState('slate');
+  if (T.key !== themeKey) {
+    T = THEMES.find(th => th.key === themeKey) || THEMES[0];
+    styles = makeStyles(T);
+  }
 
   // Tasks and shopping items keep a history, so changes can be undone / redone
   const [hist, setHist] = useState({
@@ -1762,7 +2012,15 @@ function MainApp() {
         )}
         {activeTab === 'scanner' && <ScannerScreen catalog={catalog} saveToCatalog={saveToCatalog} setCatalog={setCatalog} />}
         {activeTab === 'tools' && (
-          <ToolsScreen tasks={tasks} items={items} catalog={catalog} userEmail={userEmail} onLogout={() => setUserEmail(null)} />
+          <ToolsScreen
+            tasks={tasks}
+            items={items}
+            catalog={catalog}
+            userEmail={userEmail}
+            onLogout={() => setUserEmail(null)}
+            themeKey={themeKey}
+            onTheme={setThemeKey}
+          />
         )}
       </KeyboardAvoidingView>
 
@@ -1775,7 +2033,7 @@ function MainApp() {
           return (
             <TouchableOpacity key={tab.key} style={styles.navBtn} onPress={() => setActiveTab(tab.key)}>
               <View style={[styles.navPill, on && styles.navPillOn]}>
-                <Ionicons name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? '#4a6382' : '#94a3b8'} />
+                <Ionicons name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? T.primary : '#94a3b8'} />
               </View>
               <Text style={[styles.navLabel, on && styles.navLabelOn]}>{tab.label}</Text>
             </TouchableOpacity>
@@ -1796,38 +2054,79 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#eceef1' },
+// All screen styles, built from the current theme's colours
+const makeStyles = (T) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: T.bg },
   screen: { flex: 1 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 8 },
-  title: { fontSize: 22, fontWeight: '800', color: '#0f172a' },
+  title: { fontSize: 22, fontWeight: '800', color: T.title },
   toggleRow: { flexDirection: 'row', gap: 6 },
-  toggleBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#dde1e7' },
-  activeBtn: { backgroundColor: '#4a6382' },
+  toggleBtn: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: T.soft },
+  activeBtn: { backgroundColor: T.primary },
   btnText: { fontSize: 12, color: '#334155' },
   activeText: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' },
-  inputRow: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  input: { flex: 1, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#ffffff', fontSize: 15 },
-  addBtn: { backgroundColor: '#2a9d8f', justifyContent: 'center', paddingHorizontal: 18, borderRadius: 10 },
+  inputRow: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
+  input: { flex: 1, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#f8fafc', fontSize: 15 },
+  addBtn: { backgroundColor: T.add, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, flexShrink: 0 },
   paperSheet: { flex: 1, paddingHorizontal: 12 },
   row: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 10,
-    marginVertical: 4, borderRadius: 10, backgroundColor: '#ffffff',
+    marginVertical: 4, borderRadius: 10, backgroundColor: T.card,
     shadowColor: '#0f172a', shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  rowSelected: { borderWidth: 2, borderColor: '#4a6382' },
+  pillShell: {
+    marginVertical: 5, borderRadius: 14,
+    shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 0, height: 5 }, elevation: 8,
+    backgroundColor: COPPER,
+  },
+  pill: {
+    flexDirection: 'row', alignItems: 'center', borderRadius: 14, overflow: 'hidden',
+    paddingVertical: 4, paddingLeft: 14, paddingRight: 8,
+    borderWidth: 1, borderColor: 'rgba(0,0,0,0.18)',
+  },
+  fillLayer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  shineLayer: { position: 'absolute', top: 0, left: 0, right: 0, height: '48%', backgroundColor: 'rgba(255,255,255,0.22)' },
+  gradSwatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#cbd5e1' },
+  dotsToggle: { width: 32, height: 30, borderRadius: 8, backgroundColor: T.soft, alignItems: 'center', justifyContent: 'center' },
+  themeBlock: { marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 14, backgroundColor: T.card },
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  themeCard: { width: '23%', alignItems: 'center', padding: 4, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
+  themeCardOn: { borderColor: T.primary },
+  themePreview: { width: '100%', height: 44, borderRadius: 8, padding: 5, justifyContent: 'space-between' },
+  themeBar: { height: 8, borderRadius: 4, width: '70%' },
+  themeDots: { flexDirection: 'row', gap: 3 },
+  themeDot: { width: 10, height: 10, borderRadius: 5 },
+  themeName: { fontSize: 11, fontWeight: 'bold', color: '#475569', marginTop: 4 },
+  headerCard: {
+    margin: 10, marginBottom: 4, paddingTop: 10, borderRadius: 18, backgroundColor: T.card,
+    shadowColor: '#0f172a', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4,
+  },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
+  brandTitle: {
+    flex: 1, fontSize: 26, color: T.title, letterSpacing: 0.3, marginRight: 6,
+    fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' }),
+  },
+  dateRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6, marginTop: 4 },
+  dateBox: { alignItems: 'center', paddingLeft: 4, borderLeftWidth: 1, borderLeftColor: T.soft2 },
+  dateBoxTop: { flexDirection: 'row', alignItems: 'center' },
+  timeChip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, borderRadius: 10, backgroundColor: T.timeBg, flexShrink: 0 },
+  dotsToggleOn: { backgroundColor: T.accent },
+  pillSelected: { borderWidth: 2, borderColor: '#1f2937' },
+  pillTop: { flexDirection: 'row', alignItems: 'center' },
+  pillTime: { fontSize: 10, fontWeight: 'bold', color: '#111827' },
+  pillText: { marginTop: -1 },
+  rowSelected: { borderWidth: 2, borderColor: T.primary },
   check: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#b8c2cf', marginRight: 12, alignItems: 'center', justifyContent: 'center' },
   checkSmall: { width: 20, height: 20, borderRadius: 10, marginRight: 10 },
   shopRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10,
-    marginVertical: 4, borderRadius: 10, backgroundColor: '#ffffff',
+    marginVertical: 4, borderRadius: 10, backgroundColor: T.card, overflow: 'hidden',
     shadowColor: '#0f172a', shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   shopName: { flex: 1 },
   shopMeta: { fontSize: 12, color: '#334155', marginLeft: 8, maxWidth: 100 },
   shopPrice: { fontSize: 13, fontWeight: 'bold', color: '#1e293b', marginLeft: 8, minWidth: 48, textAlign: 'right' },
-  checkOn: { backgroundColor: '#4a6382', borderColor: '#4a6382' },
-  taskText: { fontSize: 15, flex: 1 },
+  checkOn: { backgroundColor: T.primary, borderColor: T.primary },
   completed: { textDecorationLine: 'line-through', color: '#94a3b8' },
   empty: { textAlign: 'center', color: '#94a3b8', marginTop: 24 },
   hint: { textAlign: 'center', color: '#a8a29e', fontSize: 11, paddingVertical: 8 },
@@ -1839,62 +2138,63 @@ const styles = StyleSheet.create({
   note: { marginHorizontal: 20, marginTop: 16, padding: 15, backgroundColor: '#ecfdf5', borderRadius: 16 },
   signedIn: { paddingHorizontal: 20, paddingTop: 14, color: '#64748b', fontSize: 12 },
   logout: { color: '#dc2626', fontWeight: 'bold', fontSize: 13 },
-  dateSub: { fontSize: 12, color: '#64748b', marginTop: 2 },
-  dateNav: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingTop: 8 },
-  arrowBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fde2e4', alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 26, lineHeight: 28, color: '#d62839', fontWeight: 'bold' },
-  dateNavText: { fontSize: 17, fontWeight: 'bold', color: '#0f172a' },
-  dayStrip: { paddingHorizontal: 10, paddingVertical: 10, gap: 6 },
-  dayChip: { width: 44, borderRadius: 12, overflow: 'hidden' },
-  dayGradient: { paddingVertical: 5, alignItems: 'center', borderRadius: 12 },
-  dayChipActive: { borderWidth: 2, borderColor: '#1f2937', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-  dayTop: { fontSize: 10, color: '#475569' },
-  dayNum: { fontSize: 15, fontWeight: 'bold', color: '#0f172a' },
-  dayDot: { fontSize: 9, color: '#b45309', height: 11 },
+  dateSub: { fontSize: 12, color: '#64748b', marginTop: 3, fontWeight: '600' },
+  arrowBtn: { width: 26, height: 26, borderRadius: 13, backgroundColor: T.arrowBg, alignItems: 'center', justifyContent: 'center' },
+  dateNavText: { fontSize: 15, fontWeight: '800', color: '#0f172a', marginHorizontal: 3 },
+  dayStrip: { paddingLeft: 2, paddingRight: 4, paddingVertical: 6, gap: 5 },
+  dayChip: { width: 34, borderRadius: 10, overflow: 'hidden' },
+  dayGradient: { paddingVertical: 3, alignItems: 'center', borderRadius: 10 },
+  dayChipActive: { borderWidth: 2, borderColor: T.title, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  dayTop: { fontSize: 8.5, color: '#475569' },
+  dayNum: { fontSize: 13, fontWeight: 'bold', color: '#0f172a' },
+  dayDot: { fontSize: 8, color: '#b45309', height: 9 },
   dayTextLight: { color: '#ffffff' },
-  timePicker: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 6, gap: 8 },
   stepBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#e8def8', alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: 18, fontWeight: 'bold', color: '#6d4fb0' },
-  timeValue: { fontSize: 15, fontWeight: 'bold', color: '#6d4fb0' },
-  timeHint: { fontSize: 12, color: '#64748b' },
-  rowTime: { width: 62, fontSize: 11, color: '#64748b' },
+  stepText: { fontSize: 18, fontWeight: 'bold', color: T.time },
+  timeValue: { fontSize: 13, fontWeight: 'bold', color: T.time },
   carriedTag: { color: '#b45309', fontWeight: 'bold' },
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#cbd5e1', alignItems: 'center', justifyContent: 'center' },
-  swatchOn: { borderWidth: 3, borderColor: '#4a6382' },
+  swatchOn: { borderWidth: 3, borderColor: T.primary },
   noColor: { fontSize: 14, color: '#94a3b8' },
-  calBtn: { backgroundColor: '#8e7dbe', justifyContent: 'center', alignItems: 'center', width: 46, borderRadius: 10 },
+  calBtn: { backgroundColor: T.cal, justifyContent: 'center', alignItems: 'center', width: 40, borderRadius: 10, flexShrink: 0 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', padding: 16 },
-  modalCard: { maxHeight: '92%', backgroundColor: '#ffffff', borderRadius: 18, padding: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12 },
+  modalCard: { maxHeight: '92%', backgroundColor: T.card, borderRadius: 18, padding: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginBottom: 10 },
   calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 4 },
-  calArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#eef1f5', alignItems: 'center', justifyContent: 'center' },
+  calArrow: { width: 34, height: 34, borderRadius: 17, backgroundColor: T.soft2, alignItems: 'center', justifyContent: 'center' },
   calMonth: { fontSize: 15, fontWeight: 'bold', color: '#0f172a' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calHead: { width: '14.28%', textAlign: 'center', fontSize: 11, color: '#94a3b8', paddingVertical: 4, fontWeight: '600' },
   calCell: { width: '14.28%', alignItems: 'center', paddingVertical: 2 },
   calDay: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  calToday: { borderWidth: 1.5, borderColor: '#4a6382' },
-  calPicked: { backgroundColor: '#f5b83d', borderWidth: 0 },
+  calToday: { borderWidth: 1.5, borderColor: T.primary },
+  calPickedRing: { borderWidth: 2, borderColor: '#1f2937' },
+  dateTap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  upRowWrap: { marginBottom: 6 },
+  upRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10 },
+  upDate: { width: 92, fontSize: 12, fontWeight: 'bold', color: '#334155' },
+  upTasks: { flex: 1, fontSize: 12, color: '#64748b' },
+  calPicked: { backgroundColor: T.accent, borderWidth: 0 },
   calNum: { fontSize: 14, color: '#1e293b' },
   calDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
   timeBlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 10 },
   bigTime: { fontSize: 28, fontWeight: '800', color: '#0f172a', minWidth: 84, textAlign: 'center' },
-  ampm: { flexDirection: 'row', marginLeft: 6, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: '#4a6382' },
+  ampm: { flexDirection: 'row', marginLeft: 6, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: T.primary },
   ampmBtn: { paddingHorizontal: 10, paddingVertical: 6 },
-  ampmOn: { backgroundColor: '#4a6382' },
-  ampmText: { fontSize: 13, fontWeight: 'bold', color: '#4a6382' },
+  ampmOn: { backgroundColor: T.primary },
+  ampmText: { fontSize: 13, fontWeight: 'bold', color: T.primary },
   minuteRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 10 },
-  minuteChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: '#eef1f5' },
-  minuteOn: { backgroundColor: '#6d4fb0' },
+  minuteChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: T.soft2 },
+  minuteOn: { backgroundColor: T.time },
   minuteText: { fontSize: 13, fontWeight: 'bold', color: '#334155' },
   remindTitle: { fontSize: 13, fontWeight: 'bold', color: '#334155', marginTop: 14, marginBottom: 6 },
   remindRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
-  remindChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: '#eef1f5' },
-  remindOn: { backgroundColor: '#4a6382' },
+  remindChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: T.soft2 },
+  remindOn: { backgroundColor: T.primary },
   remindText: { fontSize: 12, fontWeight: 'bold', color: '#334155' },
-  leadChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#fdf0d0' },
+  leadChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: T.accentSoft },
   leadOn: { backgroundColor: '#d99a1e' },
-  notice: { marginHorizontal: 12, marginBottom: 4, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#fdf0d0', color: '#7c5a10', fontSize: 12, overflow: 'hidden' },
+  notice: { marginHorizontal: 12, marginBottom: 4, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: T.accentSoft, color: '#7c5a10', fontSize: 12, overflow: 'hidden' },
   alertCard: { alignItems: 'center', paddingVertical: 24 },
   alertTitle: { fontSize: 14, fontWeight: 'bold', color: '#d62839', marginTop: 6, textTransform: 'uppercase', letterSpacing: 1 },
   alertText: { fontSize: 20, fontWeight: '800', color: '#0f172a', textAlign: 'center', marginTop: 6 },
@@ -1903,21 +2203,21 @@ const styles = StyleSheet.create({
   modalError: { textAlign: 'center', marginTop: 6, color: '#dc2626', fontSize: 13 },
   modalButtons: { flexDirection: 'row', gap: 10, marginTop: 14 },
   modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  modalCancel: { backgroundColor: '#eef1f5' },
+  modalCancel: { backgroundColor: T.soft2 },
   modalCancelText: { fontWeight: 'bold', color: '#475569' },
-  modalSave: { backgroundColor: '#2a9d8f' },
-  dropdown: { marginHorizontal: 12, marginTop: 0, marginBottom: 8, padding: 6, borderRadius: 16, backgroundColor: '#dde3ea', shadowColor: '#0f172a', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
-  suggestion: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, marginVertical: 3, borderRadius: 12, backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  modalSave: { backgroundColor: T.add },
+  dropdown: { marginHorizontal: 12, marginTop: 0, marginBottom: 8, padding: 6, borderRadius: 16, backgroundColor: T.soft, shadowColor: '#0f172a', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 10 },
+  suggestion: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, marginVertical: 3, borderRadius: 12, backgroundColor: T.card, shadowColor: '#0f172a', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   suggestionLowest: { backgroundColor: '#d1fae5' },
   suggestionPrice: { fontSize: 13, fontWeight: 'bold', color: '#1e293b', marginLeft: 8, minWidth: 48, textAlign: 'right' },
   lowestTag: { marginLeft: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: '#16a34a', color: '#ffffff', fontSize: 10, fontWeight: 'bold', minWidth: 48, textAlign: 'center' },
   extraTag: { marginLeft: 6, fontSize: 11, color: '#dc2626', fontWeight: '600', minWidth: 48, textAlign: 'center' },
   suggestionName: { flex: 1, fontSize: 15, color: '#0f172a' },
   suggestionMeta: { fontSize: 12, color: '#64748b', marginLeft: 8 },
-  card: { marginHorizontal: 16, marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  card: { marginHorizontal: 16, marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: T.card, shadowColor: '#0f172a', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   cardTitle: { fontWeight: 'bold', fontSize: 15, marginBottom: 10, color: '#0f172a' },
   formInput: { borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8, backgroundColor: '#f8fafc' },
-  saveBtn: { backgroundColor: '#e76f51', padding: 13, borderRadius: 10, alignItems: 'center' },
+  saveBtn: { backgroundColor: T.save, padding: 13, borderRadius: 10, alignItems: 'center' },
   priceRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   priceText: { width: 56, textAlign: 'right', fontWeight: 'bold', color: '#0f172a' },
   // Row tools: ⋯ menu, style panel, toolbar
@@ -1925,43 +2225,44 @@ const styles = StyleSheet.create({
   dotsFront: { paddingRight: 8, paddingVertical: 4 },
   panelLabel: { fontSize: 12, fontWeight: 'bold', color: '#475569', marginTop: 10, marginBottom: 6 },
   swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  sizeBtn: { width: 40, height: 34, borderRadius: 8, backgroundColor: '#eef1f5', alignItems: 'center', justifyContent: 'center' },
-  sizeOn: { backgroundColor: '#4a6382' },
+  sizeBtn: { width: 40, height: 34, borderRadius: 8, backgroundColor: T.soft2, alignItems: 'center', justifyContent: 'center' },
+  sizeOn: { backgroundColor: T.primary },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#ffffff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 24 },
+  sheet: { backgroundColor: T.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, paddingBottom: 24 },
   sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#cbd5e1', marginBottom: 10 },
   sheetTitle: { fontSize: 16, fontWeight: '800', color: '#0f172a', marginBottom: 10 },
   sheetActions: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   sheetAction: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: '#f1f5f9', gap: 4 },
   sheetActionText: { fontSize: 11, fontWeight: 'bold', color: '#334155' },
-  sheetDone: { marginTop: 16, backgroundColor: '#4a6382', paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  toolBtn: { width: 34, height: 30, borderRadius: 8, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', shadowColor: '#0f172a', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  sheetDone: { marginTop: 16, backgroundColor: T.primary, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 },
+  toolBtn: { width: 28, height: 24, borderRadius: 6, backgroundColor: T.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#0f172a', shadowOpacity: 0.12, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   toolOff: { opacity: 0.35 },
-  moveBtn: { backgroundColor: '#2a9d8f' },
-  styleBtn: { backgroundColor: '#8e7dbe' },
-  selCount: { fontSize: 12, fontWeight: 'bold', color: '#334155', marginRight: 2 },
-  selectBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 8, backgroundColor: '#ffffff', shadowColor: '#0f172a', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  selectOn: { backgroundColor: '#4a6382' },
-  selectText: { fontSize: 12, fontWeight: 'bold', color: '#4a6382' },
-  todayJump: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#f5b83d' },
-  todayJumpText: { fontSize: 12, fontWeight: 'bold', color: '#1f2937' },
-  previewRow: { padding: 10, borderRadius: 10, backgroundColor: '#f8fafc', marginBottom: 2 },
-  totalPill: { fontSize: 13, fontWeight: 'bold', color: '#ffffff', backgroundColor: '#4a6382', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
+  moveBtn: { backgroundColor: T.add },
+  styleBtn: { backgroundColor: T.cal },
+  selCount: { fontSize: 11, fontWeight: 'bold', color: '#334155', marginRight: 2 },
+  selectBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 24, borderRadius: 6, backgroundColor: T.card, shadowColor: '#0f172a', shadowOpacity: 0.12, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  selectOn: { backgroundColor: T.primary },
+  selectText: { fontSize: 11, fontWeight: 'bold', color: T.primary },
+  todayJump: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 3, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: T.accent },
+  todayJumpText: { fontSize: 11, fontWeight: 'bold', color: T.accentText },
+  previewRow: { padding: 10, borderRadius: 14, overflow: 'hidden', marginBottom: 2 },
+  totalPill: { fontSize: 13, fontWeight: 'bold', color: '#ffffff', backgroundColor: T.primary, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   // Receipts: shops
   savedHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: '#4a6382', maxWidth: 160 },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: T.primary, maxWidth: 160 },
   filterText: { color: '#ffffff', fontSize: 12, fontWeight: 'bold' },
   savedName: { flex: 1, fontSize: 14, color: '#0f172a', fontWeight: '600' },
   savedShop: { fontSize: 12, color: '#475569', marginHorizontal: 6, maxWidth: 90 },
   priceRowGap: { marginTop: 6 },
   deleteBtn: { backgroundColor: '#dc2626' },
   shopInputWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  shopToggle: { width: 42, height: 42, borderRadius: 10, backgroundColor: '#eef1f5', alignItems: 'center', justifyContent: 'center' },
-  navBar: { flexDirection: 'row', backgroundColor: '#ffffff', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 6, paddingBottom: 4, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8 },
+  shopToggle: { width: 42, height: 42, borderRadius: 10, backgroundColor: T.soft2, alignItems: 'center', justifyContent: 'center' },
+  navBar: { flexDirection: 'row', backgroundColor: T.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 6, paddingBottom: 4, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8 },
   navPill: { paddingHorizontal: 16, paddingVertical: 4, borderRadius: 999 },
-  navPillOn: { backgroundColor: '#fdf0d0' },
+  navPillOn: { backgroundColor: T.accentSoft },
   navLabel: { fontSize: 11, color: '#94a3b8', marginTop: 2, fontWeight: '600' },
   navLabelOn: { color: '#1f2937' },
   navBtn: { flex: 1, paddingVertical: 6, alignItems: 'center' },
 });
+let styles = makeStyles(T);
