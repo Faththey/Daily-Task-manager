@@ -1,25 +1,41 @@
 {
   "expo": {
-    "name": "daily-task-fathy",
-    "slug": "snack-a3670bcf-5aa5-45af-a35c-06d1c429787c",
+    "name": "Daily Tasks",
+    "slug": "snack-4012cf58-94bf-40bb-b06d-f8bb36f9a2a6",
+    "owner": "fathuhee",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/fathy-icon/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.fathuhee.dailytasks",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/fathy-icon/android-icon-foreground.png",
+        "backgroundImage": "./assets/fathy-icon/android-icon-background.png",
+        "monochromeImage": "./assets/fathy-icon/android-icon-monochrome.png",
+        "backgroundColor": "#ffffff"
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/fathy-icon/favicon.png"
     },
-    "description": "No description my own thoughts"
+    "plugins": [
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b1fc4bf9-8696-4f77-983f-d685cce4b81c"
+      }
+    }
   }
 }
