@@ -5,7 +5,7 @@
     "owner": "fathuhee",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/fathy-icon/icon.png",
+    "icon": "./assets/my-tasks-icon/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -13,14 +13,14 @@
     "android": {
       "package": "com.fathuhee.dailytasks",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/fathy-icon/android-icon-foreground.png",
-        "backgroundImage": "./assets/fathy-icon/android-icon-background.png",
-        "monochromeImage": "./assets/fathy-icon/android-icon-monochrome.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/my-tasks-icon/android-icon-foreground.png",
+        "backgroundImage": "./assets/my-tasks-icon/android-icon-background.png",
+        "monochromeImage": "./assets/my-tasks-icon/android-icon-monochrome.png",
+        "backgroundColor": "#067a66"
       }
     },
     "web": {
-      "favicon": "./assets/fathy-icon/favicon.png"
+      "favicon": "./assets/my-tasks-icon/favicon.png"
     },
     "plugins": [
       "expo-notifications",

@@ -1,0 +1,16 @@
+# Builds the Android app to install on the phone.
+# Starts only when a tag called build-... is pushed, not on every upload.
+name: Build phone app
+
+on:
+  push:
+    tags:
+      - 'build-*'
+
+jobs:
+  build_android:
+    name: Build Android app
+    type: build
+    params:
+      platform: android
+      profile: preview
