@@ -10,6 +10,7 @@ import {
   Alert,
   Platform,
   Linking,
+  AppState,
   KeyboardAvoidingView,
   ScrollView,
   Animated,
@@ -793,11 +794,11 @@ const ToolsModule = ({ tasks = [], items = [], catalog = [] }) => {
     shopping: {
       title: 'Shopping list',
       sheet: () => ({
-        name: 'Shopping', widths: [34, 22, 12, 9],
-        rows: [['Item', 'Shop', 'Price (Rf)', 'Bought'], ...items.map(i =>
-          [i.name, i.shop || '', i.price ? i.price : '', i.bought ? 'Yes' : 'No'])],
+        name: 'Shopping', widths: [34, 22, 12, 9, 12],
+        rows: [['Item', 'Shop', 'Price (Rf)', 'Bought', 'Bought on'], ...items.map(i =>
+          [i.name, i.shop || '', i.price ? i.price : '', i.bought ? 'Yes' : 'No', i.boughtOn || ''])],
       }),
-      text: () => items.map(i => `${i.bought ? '☑' : '☐'} ${i.name}${i.shop ? ` (${i.shop})` : ''}${money(i.price) ? `  ${money(i.price)}` : ''}`).join('\n'),
+      text: () => items.filter(i => !boughtBefore(i, todayKey())).map(i => `${i.bought ? '☑' : '☐'} ${i.name}${i.shop ? ` (${i.shop})` : ''}${money(i.price) ? `  ${money(i.price)}` : ''}`).join('\n'),
       csv: () => ['item,shop,price,bought', ...items.map(i =>
         [i.name, i.shop, i.price ? i.price.toFixed(2) : '', i.bought ? 'yes' : 'no'].map(csvCell).join(','))].join('\n'),
     },
@@ -2071,6 +2072,14 @@ const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin }) => 
     setTasks(prev => prev.map(t => (t.id in newPos ? { ...t, pos: newPos[t.id] } : t)));
   };
 
+  // Done tasks drop down, so a quick second tap would hit the next one: ignore it
+  const lastTick = useRef(0);
+  const tickOnce = (id) => {
+    if (Date.now() - lastTick.current < 350) return;
+    lastTick.current = Date.now();
+    toggleComplete(id);
+  };
+
   // Classic look: every day in one list with a small heading per day. Earlier
   // days that still have something to do come first, then today and the days
   // ahead. Earlier days that are completely done go to the bottom.
@@ -2081,7 +2090,7 @@ const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin }) => 
     const keys = Object.keys(byDay).sort();
     return [...keys.filter(k => !finishedDay(k)), ...keys.filter(finishedDay).reverse()].flatMap(k => [
       { heading: true, id: `h-${k}`, day: k, finished: finishedDay(k), left: byDay[k].filter(t => !t.completed).length },
-      ...byDay[k].sort((x, y) => taskKey(x) - taskKey(y)),
+      ...byDay[k].sort((x, y) => (!!x.completed - !!y.completed) || (taskKey(x) - taskKey(y))),
     ]);
   };
   const dayHeading = (k) => {
@@ -2295,7 +2304,7 @@ const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin }) => 
                 done={!!item.completed}
                 selecting={selecting}
                 isSel={selectedIds.has(item.id)}
-                onTick={() => toggleComplete(item.id)}
+                onTick={() => tickOnce(item.id)}
                 onRowTap={selecting ? () => toggleSelected(item.id) : null}
                 onLongPress={() => holdRow(item.id)}
                 onDots={() => openMenu(item.id, 'all')}
@@ -2506,9 +2515,39 @@ const mergeIntoCatalog = (prev, newEntries) => {
 };
 
 // --- SHOPPING LIST SCREEN ---
-const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look, onLook, pin }) => {
+// Today's date, kept right while the app stays open past midnight
+const useToday = () => {
+  const [day, setDay] = useState(todayKey());
+  useEffect(() => {
+    const check = () => setDay(todayKey());
+    const timer = setInterval(check, 20000);
+    const sub = AppState.addEventListener('change', check);
+    return () => { clearInterval(timer); sub.remove(); };
+  }, []);
+  return day;
+};
+// "30 Dec"
+const dayMonth = (k) => {
+  const d = fromKey(k);
+  return `${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]}`;
+};
+// The list starts fresh every day: things bought on an earlier day leave it (and
+// stay under "Bought before"), things not bought yet carry on.
+const boughtBefore = (i, today) => !!i.bought && i.boughtOn !== today;
+const isPending = (i, today) => !i.bought && !!i.addedOn && i.addedOn < today;
+// Lists saved by older versions have no dates
+const withDates = (list) => list.map(i => (i.bought ? i : { ...i, addedOn: i.addedOn || todayKey() }));
+
+const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, history, look, onLook, pin }) => {
   const [name, setName] = useState('');
   const suggestions = findSuggestions(catalog, name);
+  const today = useToday();
+  const current = allItems.filter(i => !boughtBefore(i, today));
+  // Things you've bought drop to the bottom; the rest keep their order
+  const items = [...current.filter(i => !i.bought), ...current.filter(i => i.bought)];
+  const old = allItems.filter(i => boughtBefore(i, today));
+  const pendingCount = items.filter(i => isPending(i, today)).length;
+  const [showOld, setShowOld] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [menuFor, setMenuFor] = useState(null); // an item id, or 'bulk'
@@ -2529,6 +2568,7 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
         shop: entry.shop || '',
         price: entry.price || 0,
         bought: false,
+        addedOn: todayKey(),
         highlight: randomColor(),
       },
     ]);
@@ -2539,9 +2579,20 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
     if (look !== 'classic' || picked) Keyboard.dismiss();
   };
 
+  const setBought = (bought) => ({ bought, boughtOn: bought ? todayKey() : null });
+  // The list moves up when a row drops down, so the second tap of a double tap
+  // would land on the next row: ignore it.
+  const lastTick = useRef(0);
   const toggleBought = (id) => {
-    setItems(prev => prev.map(i => (i.id === id ? { ...i, bought: !i.bought } : i)));
+    if (Date.now() - lastTick.current < 350) return;
+    lastTick.current = Date.now();
+    setItems(prev => prev.map(i => (i.id === id ? { ...i, ...setBought(!i.bought) } : i)));
   };
+  // Put something bought before on today's list again
+  const buyAgain = (o) => setItems(prev => [
+    ...prev, { ...o, id: newId(), bought: false, boughtOn: null, addedOn: todayKey() },
+  ]);
+  const clearOld = () => setItems(prev => prev.filter(i => !boughtBefore(i, todayKey())));
   const toggleSelected = (id) => setSelectedIds(prev => {
     const next = new Set(prev);
     next.has(id) ? next.delete(id) : next.add(id);
@@ -2569,7 +2620,16 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
     updateItems([editing.id], { name: editing.name.trim(), shop: editing.shop.trim(), price: p });
     setEditing(null);
   };
-  const moveItems = (dir) => setItems(prev => moveSelected(prev, selectedIds, dir));
+  // Move within what's showing; the hidden ones keep their places
+  const moveItems = (dir) => setItems(prev => {
+    const now = prev.filter(i => !boughtBefore(i, today));
+    const shown = [
+      ...moveSelected(now.filter(i => !i.bought), selectedIds, dir),
+      ...moveSelected(now.filter(i => i.bought), selectedIds, dir),
+    ];
+    let n = 0;
+    return prev.map(i => (boughtBefore(i, today) ? i : shown[n++]));
+  });
 
   const menuItem = menuFor && menuFor !== 'bulk' ? items.find(i => i.id === menuFor) : null;
   const menuIds = menuFor === 'bulk' ? [...selectedIds] : menuItem ? [menuItem.id] : [];
@@ -2626,7 +2686,7 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
         onClose={() => setMenuFor(null)}
         onChange={(c) => updateItems(menuIds, c)}
         onEdit={() => openEdit(menuIds[0])}
-        onToggleDone={() => { updateItems(menuIds, { bought: !menuValue.bought }); setMenuFor(null); }}
+        onToggleDone={() => { updateItems(menuIds, setBought(!menuValue.bought)); setMenuFor(null); }}
         onSelect={selecting ? null : () => { const id = menuFor; setMenuFor(null); holdRow(id); }}
         onDelete={() => { deleteItems(menuIds); setMenuFor(null); }}
       />
@@ -2696,7 +2756,38 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 12 }}
           ListEmptyComponent={<Text style={styles.empty}>Your list is empty.</Text>}
+          ListHeaderComponent={pendingCount ? (
+            <View style={styles.pendingBar}>
+              <Ionicons name="time-outline" size={14} color="#b45309" />
+              <Text style={styles.pendingText}>{pendingCount} pending from before</Text>
+            </View>
+          ) : null}
+          ListFooterComponent={old.length ? (
+            <View style={{ marginTop: 12 }}>
+              <TouchableOpacity style={styles.oldHead} onPress={() => setShowOld(v => !v)}>
+                <Ionicons name={showOld ? 'chevron-down' : 'chevron-forward'} size={16} color="#64748b" />
+                <Text style={styles.oldTitle}>Bought before ({old.length})</Text>
+                {showOld ? (
+                  <TouchableOpacity onPress={clearOld} hitSlop={10}>
+                    <Text style={styles.oldClear}>Clear</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </TouchableOpacity>
+              {showOld ? [...old].sort((a, b) => ((a.boughtOn || '') < (b.boughtOn || '') ? 1 : -1)).map(o => (
+                <View key={o.id} style={styles.oldRow}>
+                  <Text style={styles.oldName} numberOfLines={1}>{o.name}</Text>
+                  <Text style={styles.classicMeta}>{o.boughtOn ? dayMonth(o.boughtOn) : 'earlier'}</Text>
+                  {money(o.price) ? <Text style={styles.classicMeta}>{money(o.price)}</Text> : null}
+                  <TouchableOpacity style={styles.againBtn} onPress={() => buyAgain(o)} hitSlop={6} accessibilityLabel={`Buy ${o.name} again`}>
+                    <Ionicons name="add" size={14} color={T.primary} />
+                    <Text style={[styles.pickText, { color: T.primary, fontSize: 12 }]}>Again</Text>
+                  </TouchableOpacity>
+                </View>
+              )) : null}
+            </View>
+          ) : null}
           renderItem={({ item }) => {
+            const since = isPending(item, today) ? <Text style={styles.sinceText}>{dayMonth(item.addedOn)}</Text> : null;
             const isSel = selectedIds.has(item.id);
             if (look === 'classic') {
               return (
@@ -2713,6 +2804,7 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
                   onDots={() => openMenu(item.id, 'all')}
                   right={(
                     <>
+                      {since}
                       {item.shop ? <Text style={[styles.classicMeta, { maxWidth: 90 }]} numberOfLines={1}>{item.shop}</Text> : null}
                       {money(item.price) ? <Text style={[styles.classicMeta, { color: '#334155' }]}>{money(item.price)}</Text> : null}
                     </>
@@ -2741,6 +2833,7 @@ const ShoppingScreen = ({ items, setItems, catalog, saveToCatalog, history, look
                 <Text style={[styles.shopName, textLook(item), item.bought && styles.completed]} numberOfLines={1}>
                   {item.name}
                 </Text>
+                {since}
                 {item.shop ? <Text style={styles.shopMeta} numberOfLines={1}>{item.shop}</Text> : null}
                 {money(item.price) ? <Text style={styles.shopPrice}>{money(item.price)}</Text> : null}
                 {selecting && (
@@ -3297,7 +3390,7 @@ function MainApp() {
         if (raw) {
           const saved = JSON.parse(raw);
           if (Array.isArray(saved.tasks) && Array.isArray(saved.items)) {
-            setHist({ past: [], present: { tasks: saved.tasks, items: saved.items }, future: [] });
+            setHist({ past: [], present: { tasks: saved.tasks, items: withDates(saved.items) }, future: [] });
           }
           if (Array.isArray(saved.catalog)) setCatalog(saved.catalog);
           if (saved.themeKey && THEMES.some(th => th.key === saved.themeKey)) setThemeKey(saved.themeKey);
@@ -3682,6 +3775,15 @@ const makeStyles = (T) => StyleSheet.create({
   previewRow: { padding: 10, borderRadius: 14, overflow: 'hidden', marginBottom: 2 },
   totalPill: { fontSize: 13, fontWeight: 'bold', color: '#ffffff', backgroundColor: T.primary, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   // Receipts: shops
+  pendingBar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5, paddingHorizontal: 8 },
+  pendingText: { fontSize: 12, fontWeight: 'bold', color: '#b45309' },
+  sinceText: { fontSize: 11, fontWeight: 'bold', color: '#b45309', marginLeft: 6 },
+  oldHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 8 },
+  oldTitle: { flex: 1, fontSize: 13, fontWeight: 'bold', color: '#64748b' },
+  oldClear: { fontSize: 13, fontWeight: 'bold', color: '#dc2626' },
+  oldRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: '#e2e5ea' },
+  oldName: { flex: 1, fontSize: 14, color: '#64748b' },
+  againBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 10, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: T.soft },
   pickBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   pickBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34, paddingHorizontal: 12, borderRadius: 9, backgroundColor: T.soft },
   pickText: { fontSize: 13, fontWeight: 'bold' },
