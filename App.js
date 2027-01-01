@@ -770,7 +770,8 @@ const ImportPrices = ({ shop, onImport }) => {
 // file to share or save, or as text / CSV on screen to select and copy.
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-const ToolsModule = ({ tasks = [], items = [], catalog = [] }) => {
+const ToolsModule = ({ tasks = [], items: allItems = [], catalog = [] }) => {
+  const items = allItems.filter(i => !i.heading);
   const [report, setReport] = useState('');
   const [reportTitle, setReportTitle] = useState('');
 
@@ -778,6 +779,7 @@ const ToolsModule = ({ tasks = [], items = [], catalog = [] }) => {
     (a.date || '').localeCompare(b.date || '') || (a.hour * 60 + (a.minute || 0)) - (b.hour * 60 + (b.minute || 0)));
   const priced = [...catalog].filter(c => c.shop).sort((a, b) => a.shop.localeCompare(b.shop) || a.name.localeCompare(b.name));
 
+  const headName = (i) => { const h = allItems.find(x => x.heading && x.id === i.groupId); return h ? h.name : ''; };
   const exports = {
     tasks: {
       title: 'Tasks',
@@ -794,9 +796,9 @@ const ToolsModule = ({ tasks = [], items = [], catalog = [] }) => {
     shopping: {
       title: 'Shopping list',
       sheet: () => ({
-        name: 'Shopping', widths: [34, 22, 12, 9, 12],
-        rows: [['Item', 'Shop', 'Price (Rf)', 'Bought', 'Bought on'], ...items.map(i =>
-          [i.name, i.shop || '', i.price ? i.price : '', i.bought ? 'Yes' : 'No', i.boughtOn || ''])],
+        name: 'Shopping', widths: [34, 22, 12, 9, 12, 18],
+        rows: [['Item', 'Shop', 'Price (Rf)', 'Bought', 'Bought on', 'Heading'], ...items.map(i =>
+          [i.name, i.shop || '', i.price ? i.price : '', i.bought ? 'Yes' : 'No', i.boughtOn || '', headName(i)])],
       }),
       text: () => items.filter(i => !boughtBefore(i, todayKey())).map(i => `${i.bought ? '☑' : '☐'} ${i.name}${i.shop ? ` (${i.shop})` : ''}${money(i.price) ? `  ${money(i.price)}` : ''}`).join('\n'),
       csv: () => ['item,shop,price,bought', ...items.map(i =>
@@ -1099,7 +1101,7 @@ const StylePanel = ({ value, onChange }) => (
 
 // The ⋮ menu: slides up from the bottom. Works for one row or many.
 // `part`: 'all' (actions and colours), 'more' (actions only) or 'style' (colours only)
-const RowMenu = ({ visible, part = 'all', title, value, isTask, count, onClose, onChange, onEdit, onDelete, onSelect, onToggleDone, onSend }) => (
+const RowMenu = ({ visible, part = 'all', title, value, isTask, count, onClose, onChange, onEdit, onDelete, onSelect, onToggleDone, onSend, onMoveTo }) => (
   <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={onClose}>
       <TouchableOpacity activeOpacity={1} style={styles.sheet}>
@@ -1130,6 +1132,12 @@ const RowMenu = ({ visible, part = 'all', title, value, isTask, count, onClose, 
             <TouchableOpacity style={styles.sheetAction} onPress={onSend}>
               <Ionicons name="paper-plane-outline" size={22} color="#2563eb" />
               <Text style={styles.sheetActionText}>Send</Text>
+            </TouchableOpacity>
+          )}
+          {onMoveTo && (
+            <TouchableOpacity style={styles.sheetAction} onPress={onMoveTo}>
+              <Ionicons name="return-down-forward" size={22} color="#2563eb" />
+              <Text style={styles.sheetActionText}>Put under…</Text>
             </TouchableOpacity>
           )}
           {count <= 1 && onSelect && (
@@ -1621,15 +1629,38 @@ const ScheduleModal = ({ visible, editing, initialText, initialDate, initialMins
   );
 };
 
-// --- DATE POP-UP: month calendar + the next 8 days, showing where tasks are ---
-const DatePickerModal = ({ visible, tasks, selectedDate, onPick, onClose }) => {
+// Colours you can give an important date (hold the date)
+const DATE_COLORS = [
+  { c: '#dc2626', name: 'Red' }, { c: '#f97316', name: 'Orange' }, { c: '#facc15', name: 'Yellow' },
+  { c: '#16a34a', name: 'Green' }, { c: '#2563eb', name: 'Blue' }, { c: '#9333ea', name: 'Purple' }, { c: '#ec4899', name: 'Pink' },
+];
+
+// --- DATE POP-UP: month calendar, that month's tasks, and the next 8 days ---
+// A small arrow under a date means it has tasks: red = something to do, grey =
+// all done. Works for past and coming months.
+const DatePickerModal = ({ visible, tasks, selectedDate, dayColors, onDayColor, onPick, onClose }) => {
+  const [colorFor, setColorFor] = useState(null); // the date being given a colour
   const [month, setMonth] = useState(fromKey(selectedDate));
-  useEffect(() => { if (visible) setMonth(fromKey(selectedDate)); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (visible) { setMonth(fromKey(selectedDate)); setColorFor(null); } }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayKey();
   const openCount = (k) => tasks.filter(t => !t.completed && (t.date || today) === k).length;
+  const anyCount = (k) => tasks.filter(t => (t.date || today) === k).length;
+  const goMonth = (n) => { setColorFor(null); setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); };
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  // Every task of the month on screen, by day
+  const monthKey = toKey(first).slice(0, 7);
+  const byDay = {};
+  tasks.forEach(t => {
+    const k = t.date || today;
+    if (k.slice(0, 7) === monthKey) (byDay[k] = byDay[k] || []).push(t);
+  });
+  const monthDays = Object.keys(byDay).sort().map(k => ({
+    k,
+    list: byDay[k].sort((p, q) => (!!p.completed - !!q.completed) || (p.hour * 60 + (p.minute || 0)) - (q.hour * 60 + (q.minute || 0))),
+  }));
+  const isThisMonth = monthKey === today.slice(0, 7);
   const next8 = Array.from({ length: 8 }, (_, i) => toKey(addDays(fromKey(today), i + 1)));
 
   return (
@@ -1639,11 +1670,11 @@ const DatePickerModal = ({ visible, tasks, selectedDate, onPick, onClose }) => {
           <ScrollView showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitle}>Pick a day</Text>
             <View style={styles.calHeader}>
-              <TouchableOpacity style={styles.calArrow} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+              <TouchableOpacity style={styles.calArrow} onPress={() => goMonth(-1)} accessibilityLabel="Month before">
                 <Ionicons name="chevron-back" size={20} color={T.primary} />
               </TouchableOpacity>
               <Text style={styles.calMonth}>{MONTH_NAMES[month.getMonth()]} {month.getFullYear()}</Text>
-              <TouchableOpacity style={styles.calArrow} onPress={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+              <TouchableOpacity style={styles.calArrow} onPress={() => goMonth(1)} accessibilityLabel="Next month">
                 <Ionicons name="chevron-forward" size={20} color={T.primary} />
               </TouchableOpacity>
             </View>
@@ -1655,25 +1686,91 @@ const DatePickerModal = ({ visible, tasks, selectedDate, onPick, onClose }) => {
                 const count = openCount(k);
                 const future = k > today && count > 0;
                 const picked = k === selectedDate;
+                const own = dayColors[k];
                 const inner = (
-                  <Text style={[styles.calNum, future && { color: '#ffffff', fontWeight: 'bold' }, picked && !future && { fontWeight: 'bold' }]}>{n}</Text>
+                  <Text
+                    style={[
+                      styles.calNum,
+                      (future || own) && { color: '#ffffff', fontWeight: 'bold' },
+                      own === '#facc15' && { color: '#1e293b' },
+                      picked && { fontWeight: 'bold' },
+                    ]}
+                  >
+                    {n}
+                  </Text>
                 );
                 return (
-                  <TouchableOpacity key={k} style={styles.calCell} onPress={() => onPick(k)}>
-                    {future ? (
-                      <LinearGradient colors={FUTURE_GRADIENT} style={[styles.calDay, picked && styles.calPickedRing]}>{inner}</LinearGradient>
+                  <TouchableOpacity
+                    key={k}
+                    style={styles.calCell}
+                    onPress={() => onPick(k)}
+                    onLongPress={() => setColorFor(k)}
+                    accessibilityLabel={`${fullDate(k)}${anyCount(k) ? `, ${anyCount(k)} tasks` : ''}`}
+                  >
+                    {own ? (
+                      <View style={[styles.calDay, { backgroundColor: own }, (picked || colorFor === k) && styles.calPickedRing]}>{inner}</View>
+                    ) : future ? (
+                      <LinearGradient colors={FUTURE_GRADIENT} style={[styles.calDay, (picked || colorFor === k) && styles.calPickedRing]}>{inner}</LinearGradient>
                     ) : (
-                      <View style={[styles.calDay, k === today && styles.calToday, picked && styles.calPicked]}>{inner}</View>
+                      <View style={[styles.calDay, k === today && styles.calToday, picked && styles.calPicked, colorFor === k && styles.calPickedRing]}>{inner}</View>
                     )}
-                    <View style={[styles.calDot, count > 0 && !future && { backgroundColor: '#4a6382' }]} />
+                    <View style={styles.calMark}>
+                      {anyCount(k) ? <Ionicons name="caret-up" size={13} color={count ? '#dc2626' : '#94a3b8'} /> : null}
+                    </View>
                   </TouchableOpacity>
                 );
               })}
             </View>
 
+            {colorFor ? (
+              <View style={styles.dayColorBox}>
+                <Text style={styles.panelLabel}>Colour for {fullDate(colorFor)}</Text>
+                <View style={styles.dayColorRow}>
+                  {DATE_COLORS.map(o => (
+                    <TouchableOpacity
+                      key={o.c}
+                      style={[styles.dayColor, { backgroundColor: o.c }, dayColors[colorFor] === o.c && styles.calPickedRing]}
+                      onPress={() => { onDayColor(colorFor, o.c); setColorFor(null); }}
+                      accessibilityLabel={`${o.name} date`}
+                    />
+                  ))}
+                  <TouchableOpacity
+                    style={[styles.dayColor, { backgroundColor: '#e2e8f0' }]}
+                    onPress={() => { onDayColor(colorFor, null); setColorFor(null); }}
+                    accessibilityLabel="No colour"
+                  >
+                    <Ionicons name="close" size={16} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <Text style={styles.calHint}>Red arrow = tasks to do · grey = all done{'\n'}Hold a date to give it a colour</Text>
+            )}
+
+            {/* Every task of the month on screen */}
+            <Text style={styles.remindTitle}>Tasks in {MONTH_NAMES[month.getMonth()]}</Text>
+            {monthDays.length === 0 ? <Text style={styles.calHint}>No tasks in this month.</Text> : null}
+            {monthDays.map(({ k, list }) => (
+              <TouchableOpacity key={k} style={styles.monthDay} onPress={() => onPick(k)} accessibilityLabel={`Open ${fullDate(k)}`}>
+                <View style={[styles.monthDate, dayColors[k] && { backgroundColor: dayColors[k] }]}>
+                  <Text style={[styles.monthNum, dayColors[k] && { color: dayColors[k] === '#facc15' ? '#1e293b' : '#ffffff' }]}>{fromKey(k).getDate()}</Text>
+                  <Text style={[styles.monthWeek, dayColors[k] && { color: dayColors[k] === '#facc15' ? '#1e293b' : '#ffffff' }]}>{fullDate(k).slice(0, 3)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  {list.map(t => (
+                    <View key={t.id} style={styles.monthTask}>
+                      <Ionicons name={t.completed ? 'checkbox-outline' : 'square-outline'} size={15} color={t.completed ? '#94a3b8' : T.primary} />
+                      <Text style={[styles.monthText, t.completed && styles.completed]} numberOfLines={2}>{t.text}</Text>
+                      <Text style={styles.classicMeta}>{fmtTime(t.hour, t.minute || 0)}</Text>
+                    </View>
+                  ))}
+                </View>
+              </TouchableOpacity>
+            ))}
+
             {/* Next 8 days at a glance */}
-            <Text style={styles.remindTitle}>Next 8 days</Text>
-            {next8.map(k => {
+            {isThisMonth ? <Text style={styles.remindTitle}>Next 8 days</Text> : null}
+            {(isThisMonth ? next8 : []).map(k => {
               const dayTasks = tasks
                 .filter(t => !t.completed && (t.date || today) === k)
                 .sort((a, b) => (a.hour * 60 + (a.minute || 0)) - (b.hour * 60 + (b.minute || 0)));
@@ -1885,7 +1982,7 @@ const newId = () => `${Date.now()}-${(idCount += 1)}`;
 // Sort key for a task: its manual position if moved, otherwise its time.
 const taskKey = (t) => (typeof t.pos === 'number' ? t.pos : t.hour * 60 + (t.minute || 0));
 
-const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin }) => {
+const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin, dayColors, onDayColor }) => {
   const now = new Date();
   // 'list' (coloured rows) or 'classic' (plain checklist) is remembered by the
   // app; the timeline is only a temporary view on top of it.
@@ -2223,6 +2320,8 @@ const TaskScreen = ({ tasks, setTasks, history, look, onLook, onSend, pin }) => 
         visible={datePickerOpen}
         tasks={tasks}
         selectedDate={selectedDate}
+        dayColors={dayColors}
+        onDayColor={onDayColor}
         onPick={(k) => { setSelectedDate(k); setDatePickerOpen(false); }}
         onClose={() => setDatePickerOpen(false)}
       />
@@ -2536,16 +2635,71 @@ const dayMonth = (k) => {
 const boughtBefore = (i, today) => !!i.bought && i.boughtOn !== today;
 const isPending = (i, today) => !i.bought && !!i.addedOn && i.addedOn < today;
 // Lists saved by older versions have no dates
-const withDates = (list) => list.map(i => (i.bought ? i : { ...i, addedOn: i.addedOn || todayKey() }));
+const withDates = (list) => list.map(i => (i.bought || i.heading ? i : { ...i, addedOn: i.addedOn || todayKey() }));
 
-const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, history, look, onLook, pin }) => {
+const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, history, look, onLook, pin, folded, setFolded }) => {
   const [name, setName] = useState('');
   const suggestions = findSuggestions(catalog, name);
   const today = useToday();
-  const current = allItems.filter(i => !boughtBefore(i, today));
+  // Headings ("Vegetables") are kept in the same list, marked `heading`. An item
+  // belongs to one through its `groupId`.
+  const headings = allItems.filter(i => i.heading);
+  const groupOf = (i) => (headings.some(h => h.id === i.groupId) ? i.groupId : null);
+  const current = allItems.filter(i => !i.heading && !boughtBefore(i, today));
   // Things you've bought drop to the bottom; the rest keep their order
   const items = [...current.filter(i => !i.bought), ...current.filter(i => i.bought)];
   const old = allItems.filter(i => boughtBefore(i, today));
+  // What the list shows: items without a heading, then each heading with its own
+  const rows = [
+    ...items.filter(i => !groupOf(i)),
+    ...headings.flatMap(h => {
+      const own = items.filter(i => i.groupId === h.id);
+      return [
+        { ...h, count: own.length, left: own.filter(i => !i.bought).length },
+        ...(folded.includes(h.id) ? [] : own),
+      ];
+    }),
+  ];
+  const [addTo, setAddTo] = useState(null);         // heading id that new items go under
+  const target = headings.find(h => h.id === addTo) || null;
+  const [headEdit, setHeadEdit] = useState(null);   // { id (null = new), name }
+  const [moveIds, setMoveIds] = useState(null);     // items waiting for a heading to be picked
+  const fold = (id) => setFolded(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  const unfold = (id) => setFolded(prev => prev.filter(x => x !== id));
+  const saveHeading = () => {
+    const text = headEdit.name.trim();
+    if (!text) return;
+    if (headEdit.id) {
+      setItems(prev => prev.map(i => (i.id === headEdit.id ? { ...i, name: text } : i)));
+    } else {
+      const same = headings.find(h => norm(h.name) === norm(text));
+      const id = same ? same.id : newId();
+      setItems(prev => [
+        ...prev.map(i => (moveIds && moveIds.includes(i.id) ? { ...i, groupId: id } : i)),
+        ...(same ? [] : [{ id, heading: true, name: text }]),
+      ]);
+      unfold(id);
+      if (moveIds) setMoveIds(null);
+      else setAddTo(id); // what you type next goes under it
+    }
+    setHeadEdit(null);
+  };
+  const deleteHeading = (id, withItems) => {
+    setItems(prev => prev
+      .filter(i => i.id !== id && !(withItems && i.groupId === id && !boughtBefore(i, today)))
+      .map(i => (i.groupId === id ? { ...i, groupId: null } : i)));
+    setHeadEdit(null);
+  };
+  const moveHeading = (id, dir) => setItems(prev => {
+    const order = moveSelected(prev.filter(i => i.heading), new Set([id]), dir);
+    let n = 0;
+    return prev.map(i => (i.heading ? order[n++] : i));
+  });
+  const putUnder = (groupId) => {
+    setItems(prev => prev.map(i => (moveIds.includes(i.id) ? { ...i, groupId } : i)));
+    if (groupId) unfold(groupId);
+    setMoveIds(null);
+  };
   const pendingCount = items.filter(i => isPending(i, today)).length;
   const [showOld, setShowOld] = useState(false);
   const [selecting, setSelecting] = useState(false);
@@ -2570,8 +2724,10 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
         bought: false,
         addedOn: todayKey(),
         highlight: randomColor(),
+        groupId: target ? target.id : null,
       },
     ]);
+    if (target) unfold(target.id);
     // A new name typed by hand is remembered, so it shows up next time.
     if (!picked) saveToCatalog([{ name: entry.name, shop: '', price: 0, category: 'Other' }]);
     setName('');
@@ -2620,15 +2776,14 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
     updateItems([editing.id], { name: editing.name.trim(), shop: editing.shop.trim(), price: p });
     setEditing(null);
   };
-  // Move within what's showing; the hidden ones keep their places
+  // Up / down: each item moves among its neighbours on the screen (same heading,
+  // both bought or both not). Everything else keeps its place.
   const moveItems = (dir) => setItems(prev => {
-    const now = prev.filter(i => !boughtBefore(i, today));
-    const shown = [
-      ...moveSelected(now.filter(i => !i.bought), selectedIds, dir),
-      ...moveSelected(now.filter(i => i.bought), selectedIds, dir),
-    ];
-    let n = 0;
-    return prev.map(i => (boughtBefore(i, today) ? i : shown[n++]));
+    const part = (i) => (i.heading || boughtBefore(i, today) ? null : `${groupOf(i) || ''}|${!!i.bought}`);
+    const queues = {};
+    prev.forEach(i => { const k = part(i); if (k) (queues[k] = queues[k] || []).push(i); });
+    Object.keys(queues).forEach(k => { queues[k] = moveSelected(queues[k], selectedIds, dir); });
+    return prev.map(i => (part(i) ? queues[part(i)].shift() : i));
   });
 
   const menuItem = menuFor && menuFor !== 'bulk' ? items.find(i => i.id === menuFor) : null;
@@ -2647,7 +2802,7 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
       <View style={styles.inputRow}>
         <TextInput
           style={styles.input}
-          placeholder="Type an item, e.g. soap..."
+          placeholder={target ? `Type an item for ${target.name}...` : 'Type an item, e.g. soap...'}
           value={name}
           onChangeText={setName}
           onSubmitEditing={() => addItem()}
@@ -2658,6 +2813,16 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
           <Text style={styles.activeText}>Add</Text>
         </TouchableOpacity>
       </View>
+
+      {target ? (
+        <View style={styles.targetBar}>
+          <Ionicons name="return-down-forward" size={15} color={T.primary} />
+          <Text style={styles.targetText} numberOfLines={1}>Adding under {target.name}</Text>
+          <TouchableOpacity onPress={() => setAddTo(null)} hitSlop={10} accessibilityLabel="Stop adding under this heading">
+            <Ionicons name="close-circle" size={18} color="#64748b" />
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {/* Drop-down of matching items from your saved receipts */}
       {suggestions.length > 0 && (
@@ -2687,9 +2852,84 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
         onChange={(c) => updateItems(menuIds, c)}
         onEdit={() => openEdit(menuIds[0])}
         onToggleDone={() => { updateItems(menuIds, setBought(!menuValue.bought)); setMenuFor(null); }}
+        onMoveTo={() => { setMoveIds(menuIds); setMenuFor(null); }}
         onSelect={selecting ? null : () => { const id = menuFor; setMenuFor(null); holdRow(id); }}
         onDelete={() => { deleteItems(menuIds); setMenuFor(null); }}
       />
+
+      {/* Pick the heading to put items under */}
+      <Modal visible={!!moveIds && !headEdit} transparent animationType="fade" onRequestClose={() => setMoveIds(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Put under which heading?</Text>
+            <ScrollView style={{ maxHeight: 300 }}>
+              {headings.map(h => (
+                <TouchableOpacity key={h.id} style={styles.headPick} onPress={() => putUnder(h.id)}>
+                  <Text style={styles.headPickText}>{h.name}</Text>
+                </TouchableOpacity>
+              ))}
+              {headings.length ? (
+                <TouchableOpacity style={styles.headPick} onPress={() => putUnder(null)}>
+                  <Text style={[styles.headPickText, { color: '#64748b' }]}>No heading</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={styles.headPick} onPress={() => setHeadEdit({ id: null, name: '' })}>
+                <Text style={[styles.headPickText, { color: T.primary }]}>+ New heading</Text>
+              </TouchableOpacity>
+            </ScrollView>
+            <TouchableOpacity style={[styles.modalBtn, styles.modalCancel, { flex: 0, marginTop: 10 }]} onPress={() => setMoveIds(null)}>
+              <Text style={styles.modalCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Make, rename, move or delete a heading */}
+      <Modal visible={!!headEdit} transparent animationType="fade" onRequestClose={() => setHeadEdit(null)}>
+        <View style={styles.modalBackdrop}>
+          {headEdit ? (
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>{headEdit.id ? 'Heading' : 'New heading'}</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="e.g. Vegetables"
+                value={headEdit.name}
+                onChangeText={(v) => setHeadEdit(e => ({ ...e, name: v }))}
+                onSubmitEditing={saveHeading}
+                autoFocus={!headEdit.id}
+              />
+              {headEdit.id ? (
+                <View style={styles.headTools}>
+                  <TouchableOpacity style={styles.headTool} onPress={() => moveHeading(headEdit.id, -1)}>
+                    <Ionicons name="arrow-up" size={18} color={T.primary} />
+                    <Text style={styles.sheetActionText}>Move up</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.headTool} onPress={() => moveHeading(headEdit.id, 1)}>
+                    <Ionicons name="arrow-down" size={18} color={T.primary} />
+                    <Text style={styles.sheetActionText}>Move down</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.headTool} onPress={() => deleteHeading(headEdit.id, false)}>
+                    <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                    <Text style={[styles.sheetActionText, styles.headToolText]}>Delete heading, keep items</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.headTool} onPress={() => deleteHeading(headEdit.id, true)}>
+                    <Ionicons name="trash" size={18} color="#dc2626" />
+                    <Text style={[styles.sheetActionText, styles.headToolText]}>Delete heading and items</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+              <View style={styles.modalButtons}>
+                <TouchableOpacity style={[styles.modalBtn, styles.modalCancel]} onPress={() => setHeadEdit(null)}>
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.modalBtn, styles.modalSave]} onPress={saveHeading}>
+                  <Text style={styles.activeText}>{headEdit.id ? 'Save' : 'Add'}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
 
       {/* Edit one item */}
       <Modal visible={!!editing} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
@@ -2744,6 +2984,10 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
               <Ionicons name="checkbox-outline" size={16} color={T.primary} />
               <Text style={styles.selectText}>Select</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.selectBtn} onPress={() => { setHeadEdit({ id: null, name: name.trim() }); setName(''); }}>
+              <Ionicons name="add" size={16} color={T.primary} />
+              <Text style={styles.selectText}>Heading</Text>
+            </TouchableOpacity>
             <View style={{ flex: 1 }} />
             <LookSwitch options={[{ key: 'list', label: 'List' }, { key: 'classic', label: 'Classic' }]} value={look} onChange={onLook} />
           </View>
@@ -2751,7 +2995,7 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
         <FlatList
           key={look}
           style={look === 'classic' && styles.classicPaper}
-          data={items}
+          data={rows}
           keyExtractor={item => item.id}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: 12 }}
@@ -2787,11 +3031,43 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
             </View>
           ) : null}
           renderItem={({ item }) => {
+            if (item.heading) {
+              const shut = folded.includes(item.id);
+              return (
+                <TouchableOpacity
+                  style={[styles.groupRow, look === 'classic' && styles.groupRowClassic]}
+                  onPress={() => fold(item.id)}
+                  onLongPress={() => setHeadEdit({ id: item.id, name: item.name })}
+                  accessibilityLabel={`${shut ? 'Show' : 'Hide'} ${item.name}`}
+                >
+                  <Ionicons name={shut ? 'chevron-forward' : 'chevron-down'} size={18} color={T.primary} />
+                  <Text style={styles.groupName} numberOfLines={1}>{item.name}</Text>
+                  <Text style={styles.classicMeta}>{!item.count ? 'empty' : item.left ? `${item.left} to buy` : 'all bought'}</Text>
+                  <TouchableOpacity
+                    style={[styles.groupBtn, addTo === item.id && { backgroundColor: T.accent }]}
+                    hitSlop={6}
+                    onPress={() => { setAddTo(addTo === item.id ? null : item.id); unfold(item.id); }}
+                    accessibilityLabel={`Add under ${item.name}`}
+                  >
+                    <Ionicons name="add" size={18} color={addTo === item.id ? T.accentText : T.primary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ paddingLeft: 8 }}
+                    hitSlop={8}
+                    onPress={() => setHeadEdit({ id: item.id, name: item.name })}
+                    accessibilityLabel={`Change ${item.name}`}
+                  >
+                    <Ionicons name="ellipsis-vertical" size={17} color="#475569" />
+                  </TouchableOpacity>
+                </TouchableOpacity>
+              );
+            }
+            const inset = groupOf(item) ? { marginLeft: 22 } : null; // a step to the right under its heading
             const since = isPending(item, today) ? <Text style={styles.sinceText}>{dayMonth(item.addedOn)}</Text> : null;
             const isSel = selectedIds.has(item.id);
             if (look === 'classic') {
               return (
-                <ClassicRow
+                <View style={inset}><ClassicRow
                   item={item}
                   text={item.name}
                   done={!!item.bought}
@@ -2809,12 +3085,12 @@ const ShoppingScreen = ({ items: allItems, setItems, catalog, saveToCatalog, his
                       {money(item.price) ? <Text style={[styles.classicMeta, { color: '#334155' }]}>{money(item.price)}</Text> : null}
                     </>
                   )}
-                />
+                /></View>
               );
             }
             return (
               <TouchableOpacity
-                style={[styles.shopRow, isSel && styles.rowSelected]}
+                style={[styles.shopRow, inset, isSel && styles.rowSelected]}
                 onPress={() => (selecting ? toggleSelected(item.id) : toggleBought(item.id))}
                 onLongPress={() => holdRow(item.id)}
               >
@@ -3293,6 +3569,8 @@ function MainApp() {
   // The pinned page (the app opens on it), and the look of each list
   const [pinnedTab, setPinnedTab] = useState(null);
   const [taskLook, setTaskLook] = useState('list');   // 'list' | 'classic'
+  const [dayColors, setDayColors] = useState({});      // important dates: { '2027-01-15': '#dc2626' }
+  const [folded, setFolded] = useState([]);            // shopping headings that are folded away
   const [shopLook, setShopLook] = useState('list');   // 'list' | 'classic'
   // Sending a task as a message
   const [sendFor, setSendFor] = useState(null);       // a task id
@@ -3401,6 +3679,8 @@ function MainApp() {
           }
           if (saved.taskLook === 'classic') setTaskLook('classic');
           if (saved.shopLook === 'classic') setShopLook('classic');
+          if (Array.isArray(saved.folded)) setFolded(saved.folded);
+          if (saved.dayColors && typeof saved.dayColors === 'object') setDayColors(saved.dayColors);
           if (saved.lastNumber) setLastNumber(saved.lastNumber);
         }
       } catch (e) {
@@ -3414,11 +3694,11 @@ function MainApp() {
   useEffect(() => {
     if (!loaded) return;
     const t = setTimeout(() => {
-      const data = { version: 1, savedAt: Date.now(), tasks, items, catalog, themeKey, userEmail, pinnedTab, taskLook, shopLook, lastNumber };
+      const data = { version: 1, savedAt: Date.now(), tasks, items, catalog, themeKey, userEmail, pinnedTab, taskLook, shopLook, lastNumber, folded, dayColors };
       AsyncStorage.setItem(STORE_KEY, JSON.stringify(data)).catch(() => {});
     }, 500);
     return () => clearTimeout(t);
-  }, [loaded, tasks, items, catalog, themeKey, userEmail, pinnedTab, taskLook, shopLook, lastNumber]);
+  }, [loaded, tasks, items, catalog, themeKey, userEmail, pinnedTab, taskLook, shopLook, lastNumber, folded, dayColors]);
 
   // "Send message" tapped on a phone reminder: open the message window for that
   // task. Also works when the tap is what started the app.
@@ -3494,10 +3774,12 @@ function MainApp() {
             onLook={setTaskLook}
             onSend={setSendFor}
             pin={pin('today')}
+            dayColors={dayColors}
+            onDayColor={(k, c) => setDayColors(prev => { const next = { ...prev }; if (c) next[k] = c; else delete next[k]; return next; })}
           />
         )}
         {activeTab === 'shopping' && (
-          <ShoppingScreen items={items} setItems={setItems} catalog={catalog} saveToCatalog={saveToCatalog} history={history} look={shopLook} onLook={setShopLook} pin={pin('shopping')} />
+          <ShoppingScreen items={items} setItems={setItems} catalog={catalog} saveToCatalog={saveToCatalog} history={history} look={shopLook} onLook={setShopLook} pin={pin('shopping')} folded={folded} setFolded={setFolded} />
         )}
         {activeTab === 'scanner' && <ScannerScreen catalog={catalog} saveToCatalog={saveToCatalog} setCatalog={setCatalog} pin={pin('scanner')} />}
         {activeTab === 'tools' && (
@@ -3687,6 +3969,17 @@ const makeStyles = (T) => StyleSheet.create({
   upTasks: { flex: 1, fontSize: 12, color: '#64748b' },
   calPicked: { backgroundColor: T.accent, borderWidth: 0 },
   calNum: { fontSize: 14, color: '#1e293b' },
+  calMark: { height: 11, marginTop: -2, alignItems: 'center', justifyContent: 'center' },
+  calHint: { fontSize: 11, lineHeight: 16, color: '#64748b', textAlign: 'center', marginTop: 4 },
+  dayColorBox: { marginTop: 6, padding: 10, borderRadius: 10, backgroundColor: '#f1f5f9' },
+  dayColorRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  dayColor: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  monthDay: { flexDirection: 'row', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#e2e5ea' },
+  monthDate: { width: 40, alignSelf: 'flex-start', alignItems: 'center', paddingVertical: 4, borderRadius: 9, backgroundColor: T.soft },
+  monthNum: { fontSize: 16, fontWeight: '800', color: '#1e293b' },
+  monthWeek: { fontSize: 10, fontWeight: 'bold', color: '#64748b' },
+  monthTask: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 24 },
+  monthText: { flex: 1, fontSize: 13.5, color: '#1e293b' },
   calDot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
   timeTap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: T.timeBg },
   timeTapHint: { fontSize: 11, color: '#64748b', fontWeight: '600' },
@@ -3775,6 +4068,17 @@ const makeStyles = (T) => StyleSheet.create({
   previewRow: { padding: 10, borderRadius: 14, overflow: 'hidden', marginBottom: 2 },
   totalPill: { fontSize: 13, fontWeight: 'bold', color: '#ffffff', backgroundColor: T.primary, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   // Receipts: shops
+  targetBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 12, marginBottom: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: T.accentSoft },
+  targetText: { flex: 1, fontSize: 12.5, fontWeight: 'bold', color: '#334155' },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, marginTop: 8, marginBottom: 2, paddingHorizontal: 8, borderRadius: 10, backgroundColor: T.soft },
+  groupRowClassic: { marginTop: 0, marginBottom: 0, borderRadius: 0, borderBottomWidth: 1, borderBottomColor: '#d9dbe0' },
+  groupName: { flex: 1, fontSize: 15, fontWeight: '800', color: '#1e293b' },
+  groupBtn: { width: 28, height: 28, borderRadius: 8, marginLeft: 6, backgroundColor: T.card, alignItems: 'center', justifyContent: 'center' },
+  headPick: { paddingVertical: 12, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: '#e2e5ea' },
+  headPickText: { fontSize: 15, fontWeight: 'bold', color: '#1e293b' },
+  headTools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 12 },
+  headTool: { flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, backgroundColor: '#f1f5f9' },
+  headToolText: { color: '#dc2626', textAlign: 'center' },
   pendingBar: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5, paddingHorizontal: 8 },
   pendingText: { fontSize: 12, fontWeight: 'bold', color: '#b45309' },
   sinceText: { fontSize: 11, fontWeight: 'bold', color: '#b45309', marginLeft: 6 },
